@@ -50,7 +50,7 @@ vi.mock("@cyphix/auth-react", async () => {
   };
 });
 
-import { UsersCard } from "./auth-users-card";
+import { UsersCard } from "@/registry/default/ui/auth-users-card";
 
 afterEach(() => {
   cleanup();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newPasswordSchema, passwordPairSchema } from "./auth-password";
+import { newPasswordSchema, passwordPairSchema } from "@/registry/default/ui/auth-password";
 
 describe("passwordPairSchema", () => {
 	it("rejects a short password", () => {

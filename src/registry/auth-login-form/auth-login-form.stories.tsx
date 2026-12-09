@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { LoginForm } from './auth-login-form'
+import { LoginForm } from '@/registry/default/ui/auth-login-form'
 
 const meta = {
   title: 'Cyphix/Auth Login Form',

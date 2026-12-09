@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { ProfileCard } from "./auth-profile-card";
+import { ProfileCard } from "@/registry/default/ui/auth-profile-card";
 
 afterEach(() => vi.unstubAllGlobals());
 const user: AuthUser = { id:1, username:"alice", email:null, role:"user", disabled:false, hasPassword:true, passkeyCount:0, oidcLinked:false, createdAt:"", updatedAt:"" };

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { User, Users } from 'lucide-react'
 import { expect, within } from 'storybook/test'
 
-import { SettingsNav } from './settings-nav'
+import { SettingsNav } from '@/registry/default/ui/settings-nav'
 
 const sections = [
   { to: '/profile', label: 'Profile', icon: User },

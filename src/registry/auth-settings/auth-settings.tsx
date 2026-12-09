@@ -1,11 +1,11 @@
 import { useAuthConfig, useMe } from "@cyphix/auth-react";
 import { KeyRound, ShieldCheck, User, Users } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { PasskeysCard } from "@/registry/auth-passkeys-card/auth-passkeys-card";
-import { ProfileCard } from "@/registry/auth-profile-card/auth-profile-card";
-import { UsersCard } from "@/registry/auth-users-card/auth-users-card";
-import { SettingsLayout } from "@/registry/settings-layout/settings-layout";
-import { SettingsNav, type SettingsNavProps } from "@/registry/settings-nav/settings-nav";
+import { PasskeysCard } from "@/registry/default/ui/auth-passkeys-card";
+import { ProfileCard } from "@/registry/default/ui/auth-profile-card";
+import { UsersCard } from "@/registry/default/ui/auth-users-card";
+import { SettingsLayout } from "@/registry/default/ui/settings-layout";
+import { SettingsNav, type SettingsNavProps } from "@/registry/default/ui/settings-nav";
 
 export type AuthSettingsSection = SettingsNavProps["sections"][number];
 
