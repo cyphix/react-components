@@ -125,7 +125,7 @@ export const VersionOnePreview: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Upload and validate" }));
     const preview = within(await canvas.findByRole("region", { name: "Backup preview" }, { timeout: 5000 }));
     await expect(preview.getByText("Validated backup (format version 1).")).toBeVisible();
-    await expect(preview.getByText("Records")).toBeVisible();
+    await expect(preview.getByText("records")).toBeVisible();
     await expect(preview.queryByText(/Invalid Date|backup created/)).not.toBeInTheDocument();
   },
 };
