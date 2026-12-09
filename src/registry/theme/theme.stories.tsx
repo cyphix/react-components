@@ -29,7 +29,8 @@ export const Toggle: Story = {
     const button = canvas.getByRole("button", { name: args.label });
     await userEvent.click(button);
     const light = await page.findByRole("menuitemradio", { name: "Light" });
-    await userEvent.keyboard("{Home}{Enter}");
+    await waitFor(() => expect(getComputedStyle(light).pointerEvents).not.toBe("none"));
+    await userEvent.click(light);
     await waitFor(() => expect(doc.documentElement).toHaveClass("light"));
     await waitFor(() => expect(light).not.toBeInTheDocument());
     await userEvent.click(button);

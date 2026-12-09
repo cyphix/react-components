@@ -1,7 +1,39 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import { LayoutDashboard, Users } from "lucide-react";
+import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
-import { AppShell } from "./app-shell";
+import { AppShell, type AppShellProps } from "./app-shell";
+
+const ShellArgsContext = createContext<AppShellProps>({ appName: "Cyphix", children: null });
+
+function ShellOutlet() {
+  const args = useContext(ShellArgsContext);
+  return <AppShell {...args}><Outlet /></AppShell>;
+}
+
+function DashboardPage() {
+  return useContext(ShellArgsContext).children;
+}
+
+function RoutedShell({ args }: { args: AppShellProps }) {
+  const [router] = useState(() => {
+    const root = createRootRoute({ component: ShellOutlet });
+    return createRouter({
+      routeTree: root.addChildren([
+        createRoute({ getParentRoute: () => root, path: "/", component: DashboardPage }),
+        createRoute({ getParentRoute: () => root, path: "/users", component: () => (
+          <h1 className="p-6 text-2xl">Users</h1>
+        ) }),
+        createRoute({ getParentRoute: () => root, path: "/profile", component: () => (
+          <h1 className="p-6 text-2xl">Profile settings</h1>
+        ) }),
+      ]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+  });
+  return <ShellArgsContext.Provider value={args}><RouterProvider router={router} /></ShellArgsContext.Provider>;
+}
 
 const meta = {
   title: "Cyphix/App Shell",
@@ -37,13 +69,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  render: (args) => <RoutedShell args={args} />,
   play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Dashboard overview" })).toBeVisible();
     const sidebar = canvasElement.querySelector('[data-sidebar="sidebar"]')!;
     await expect(sidebar).toBeVisible();
     const toggle = within(canvas.getByRole("banner")).getByRole("button", { name: "Toggle Sidebar" });
     await userEvent.click(toggle);
     await expect(sidebar.closest("[data-state]")).toHaveAttribute("data-state", "collapsed");
     await userEvent.click(toggle);
+    const usersLink = canvas.getByRole("link", { name: "Users" });
+    await userEvent.click(usersLink);
+    await expect(await canvas.findByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(usersLink).toHaveAttribute("aria-current", "page");
+    await expect(canvas.queryByRole("heading", { name: "Dashboard overview" })).not.toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("button", { name: /account menu for alex/i }));
     const page = within(canvasElement.ownerDocument.body);
