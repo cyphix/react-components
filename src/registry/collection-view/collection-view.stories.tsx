@@ -31,6 +31,7 @@ type CollectionStoryProps = {
   defaultPageSize?: number
   showViewToggle?: boolean
   searchPlaceholder?: string
+  getPageHref?: (page: number) => string
 }
 
 const meta: Meta<CollectionStoryProps> = {
@@ -50,6 +51,7 @@ const meta: Meta<CollectionStoryProps> = {
     data: { control: false },
     columns: { control: false },
     renderCard: { control: false },
+    getPageHref: { control: false },
     defaultView: { control: 'select', options: ['table', 'grid'] },
     pagination: { control: 'select', options: ['top', 'bottom', 'both', 'none'] },
     defaultPageSize: { control: { type: 'number', min: 1 } },
@@ -115,6 +117,43 @@ export const Search: Story = {
 export const PaginationTop: Story = {
   args: { pagination: 'top', defaultPageSize: 25 },
   render: (args) => renderCollection(args),
+}
+
+function ServerPaginationDemo({ args }: { args: Story['args'] }) {
+  const { data, columns, renderCard } = collectionArgs(args)
+  const [pageIndex, setPageIndex] = useState(0)
+  const [pageSize, setPageSize] = useState(args?.defaultPageSize ?? 10)
+  return (
+    <CollectionView
+      data={data.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)}
+      columns={columns}
+      renderCard={renderCard}
+      pagination={args?.pagination}
+      manualPagination
+      pageCount={Math.ceil(data.length / pageSize)}
+      pageIndex={pageIndex}
+      pageSize={pageSize}
+      onPageIndexChange={setPageIndex}
+      onPageSizeChange={setPageSize}
+      getPageHref={args?.getPageHref}
+    />
+  )
+}
+
+export const ServerPaginationWithLinks: Story = {
+  args: { getPageHref: (page) => `/products?q=product&page=${page}` },
+  render: (args) => <ServerPaginationDemo args={args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const next = canvas.getByRole('button', { name: 'Go to next page' })
+    const previous = canvas.getByRole('button', { name: 'Go to previous page' })
+    await expect(previous).not.toHaveAttribute('href')
+    await expect(next).toHaveAttribute('href', '/products?q=product&page=2')
+    await expect(canvas.getByRole('button', { name: '2' })).toHaveAttribute('href', '/products?q=product&page=2')
+    await userEvent.click(next)
+    await expect(canvas.getByText('Product 11')).toBeInTheDocument()
+    await expect(previous).toHaveAttribute('href', '/products?q=product&page=1')
+  },
 }
 
 export const NoPagination: Story = {
