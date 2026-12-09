@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { UploadProgress } from "./upload-progress"
+import { UploadProgress } from "@/registry/default/ui/upload-progress"
 
 describe("UploadProgress", () => {
   it("shows determinate transfer progress and indeterminate server processing", () => {

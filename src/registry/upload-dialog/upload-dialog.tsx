@@ -11,9 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { AttachmentList } from "@/registry/attachment-list/attachment-list"
-import { FileDropzone, type FileDropzoneProps } from "@/registry/file-dropzone/file-dropzone"
-import { UploadProgress } from "@/registry/upload-progress/upload-progress"
+import { AttachmentList } from "@/registry/default/ui/attachment-list"
+import { FileDropzone, type FileDropzoneProps } from "@/registry/default/ui/file-dropzone"
+import { UploadProgress } from "@/registry/default/ui/upload-progress"
 
 import { useUploadDialog, type UploadDialogUpload } from "./use-upload-dialog"
 

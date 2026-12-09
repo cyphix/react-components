@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { attachments } from '@/storybook/cyphix-fixtures'
-import { AttachmentList, type AttachmentListItem } from './attachment-list'
+import { AttachmentList, type AttachmentListItem } from '@/registry/default/ui/attachment-list'
 
 const meta = {
   title: 'Cyphix/Attachment List',

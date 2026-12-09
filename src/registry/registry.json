@@ -10,11 +10,11 @@
       "registryDependencies": ["button"],
       "files": [
         {
-          "path": "file-dropzone/file-dropzone.tsx",
+          "path": "default/ui/file-dropzone.tsx",
           "type": "registry:ui"
         },
         {
-          "path": "file-dropzone/file-dropzone-validation.ts",
+          "path": "default/ui/file-dropzone-validation.ts",
           "type": "registry:ui"
         }
       ]
@@ -28,7 +28,7 @@
       "registryDependencies": ["button", "progress"],
       "files": [
         {
-          "path": "upload-progress/upload-progress.tsx",
+          "path": "default/ui/upload-progress.tsx",
           "type": "registry:ui"
         }
       ]
@@ -42,7 +42,7 @@
       "registryDependencies": ["attachment", "button"],
       "files": [
         {
-          "path": "attachment-list/attachment-list.tsx",
+          "path": "default/ui/attachment-list.tsx",
           "type": "registry:ui"
         }
       ]

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { fn, expect, userEvent, within } from 'storybook/test'
 
-import { UploadProgress, type UploadProgressProps } from './upload-progress'
+import { UploadProgress, type UploadProgressProps } from '@/registry/default/ui/upload-progress'
 
 const meta = {
   title: 'Cyphix/Upload Progress',
