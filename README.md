@@ -156,7 +156,8 @@ or migrate that preference when integrating.
 
 Both blocks use the consumer's existing `@cyphix/auth-react` installation and
 expect the app's TanStack Router and Query providers. File routes and the
-generated route tree stay in the app.
+generated route tree stay in the app. Installing the blocks adds their shared
+cards and layout under `@/components/ui` and the admin guard under `@/lib`.
 
 `AuthSettings` wraps the settings outlet and filters admin links using the
 current session. It accepts `title`, `description`, `basePath` (default

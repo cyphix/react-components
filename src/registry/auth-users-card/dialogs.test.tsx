@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { CreateUserDialog } from "./create-user-dialog";
-import { EditUserDialog } from "./edit-user-dialog";
-import { PasswordDialog } from "./password-dialog";
+import { CreateUserDialog } from "@/registry/default/ui/create-user-dialog";
+import { EditUserDialog } from "@/registry/default/ui/edit-user-dialog";
+import { PasswordDialog } from "@/registry/default/ui/password-dialog";
 
 const user: AuthUser = { id:1, username:"alice", email:null, role:"user", disabled:false, hasPassword:true, passkeyCount:0, oidcLinked:false, createdAt:"", updatedAt:"" };
 it.each(["create", "edit"])("submits %s on Enter and labels its controls", async mode => {

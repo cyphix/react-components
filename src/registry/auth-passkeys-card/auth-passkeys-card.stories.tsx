@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
 
-import { PasskeysCard } from './auth-passkeys-card'
+import { PasskeysCard } from '@/registry/default/ui/auth-passkeys-card'
 
 const meta = {
   title: 'Cyphix/Auth Passkeys Card',

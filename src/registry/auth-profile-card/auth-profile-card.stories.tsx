@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fireEvent, screen, userEvent, within } from 'storybook/test'
 
 import { profileUser } from '@/storybook/cyphix-fixtures'
-import { ProfileCard } from './auth-profile-card'
+import { ProfileCard } from '@/registry/default/ui/auth-profile-card'
 
 const meta = {
   title: 'Cyphix/Auth Profile Card',
