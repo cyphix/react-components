@@ -3,6 +3,26 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { FileDropzone } from "./file-dropzone"
+import { validateDropzoneFiles } from "./file-dropzone-validation"
+
+describe("validateDropzoneFiles", () => {
+  const unknownImage = new File(["test"], "photo.PNG")
+  const unknownType = new File(["test"], "session-recording")
+  const knownWrongType = new File(["test"], "notes.txt", { type: "text/plain" })
+
+  it.each([
+    ["image/*,audio/mpeg", [unknownImage, unknownType]],
+    ["image/*,.png", [unknownImage]],
+    [".png", [unknownImage]],
+  ] as const)("handles empty MIME types with accept=%s", (accept, expected) => {
+    const files = [unknownImage, unknownType, knownWrongType]
+    expect(validateDropzoneFiles(files, { accept, multiple: true })).toEqual({
+      selected: expected,
+      rejected: files.filter((file) => !expected.some((match) => match === file))
+        .map((file) => ({ file, reason: "invalid-type" })),
+    })
+  })
+})
 
 describe("FileDropzone", () => {
   it("opens the picker from the keyboard and accepts the same file again", async () => {
