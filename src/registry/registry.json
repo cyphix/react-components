@@ -12,6 +12,10 @@
         {
           "path": "file-dropzone/file-dropzone.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "file-dropzone/file-dropzone-validation.ts",
+          "type": "registry:ui"
         }
       ]
     },
@@ -39,6 +43,43 @@
       "files": [
         {
           "path": "attachment-list/attachment-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "image-crop-dialog",
+      "type": "registry:ui",
+      "title": "Image Crop Dialog",
+      "description": "A zoomable crop dialog for image URLs or files that returns normalized crop coordinates.",
+      "dependencies": ["react-easy-crop@6.2.4"],
+      "registryDependencies": ["button", "dialog", "slider"],
+      "files": [
+        {
+          "path": "image-crop-dialog/image-crop-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "upload-dialog",
+      "type": "registry:block",
+      "title": "Upload Dialog",
+      "description": "An upload dialog with file selection, a queue, progress, errors, and a slot for app-specific fields.",
+      "registryDependencies": [
+        "button",
+        "dialog",
+        "cyphix/react-components/file-dropzone",
+        "cyphix/react-components/attachment-list",
+        "cyphix/react-components/upload-progress"
+      ],
+      "files": [
+        {
+          "path": "upload-dialog/upload-dialog.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "upload-dialog/use-upload-dialog.ts",
           "type": "registry:ui"
         }
       ]
