@@ -9,9 +9,16 @@ import {
   createBackupImportClient,
 } from "./backup-settings";
 
+const nativeBackupUrl = "data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==";
+
+function BackupSettingsWithStoryExport(args: BackupSettingsProps) {
+  return <BackupSettings {...args} exportUrl={args.exportUrl ?? (args.streamExport ? nativeBackupUrl : undefined)} />;
+}
+
 const meta = {
   title: "Cyphix/Backup Settings",
   component: BackupSettings,
+  render: (args) => <BackupSettingsWithStoryExport {...args} />,
   tags: ["autodocs"],
   args: { pollInterval: 100, onRestored: fn() },
   argTypes: {
@@ -67,12 +74,11 @@ export const Export: Story = {
 export const StreamedExport: Story = {
   args: {
     streamExport: true,
-    exportUrl: "data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==",
     client: { ...createBackupImportClient(), exportBackup: fn() },
   },
   play: async ({ args, canvas, userEvent }) => {
     const link = canvas.getByRole("link", { name: "Export backup" });
-    await expect(link).toHaveAttribute("href", args.exportUrl);
+    await expect(link).toHaveAttribute("href", nativeBackupUrl);
     await expect(link).toHaveAttribute("download", "");
     const createUrl = spyOn(URL, "createObjectURL");
     try {
@@ -136,7 +142,7 @@ function SavedBackupSettings({ args }: { args: BackupSettingsProps }) {
       <Button type="button" variant="outline" onClick={() => finishUpload.current?.()}>
         Finish simulated upload
       </Button>
-      <BackupSettings
+      <BackupSettingsWithStoryExport
         {...args}
         client={client}
         jobId={stagedJob?.id ?? null}
