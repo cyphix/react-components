@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { AttachmentList } from "./attachment-list"
+import { AttachmentList } from "@/registry/default/ui/attachment-list"
 
 const attachments = [
   { id: "1", name: "photo.png", thumbnailUrl: "/thumb/1", downloadUrl: "/file/1" },

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { FileDropzone } from "./file-dropzone"
+import { FileDropzone } from "@/registry/default/ui/file-dropzone"
 
 describe("FileDropzone", () => {
   it("opens the picker from the keyboard and accepts the same file again", async () => {
