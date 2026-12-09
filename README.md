@@ -124,8 +124,11 @@ pnpm dlx shadcn@latest add cyphix/react-components/theme
 `AppShell` runs inside TanStack Router. Pass `appName`, a `homeTo` link (default
 `/`), an optional `logo`, `groups` of navigation items (`to`, `label`, optional
 `icon`, optional `exact`), and route content as `children`. Filter links for
-permissions in the app, and protect the routes independently. Add a version or
-other content via `sidebarFooter`, put controls in `headerActions`, or supply
+permissions in the app, and protect the routes independently. `footerItems` takes
+the same navigation items and pins them to the sidebar footer, where they stay
+visible as icons when the sidebar collapses (for example a Settings link). Add a
+version or other content via `sidebarFooter` (hidden when collapsed), put
+controls in `headerActions`, or supply
 `sidebar` or `header` to replace the respective default. The optional `account`
 object takes `username`, `avatarUrl`, `settingsTo`, and `onSignOut`; the app
 owns session handling. Set `defaultOpen` to override the shadcn sidebar cookie.
