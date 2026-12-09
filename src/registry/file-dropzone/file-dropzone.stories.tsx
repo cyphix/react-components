@@ -58,6 +58,14 @@ export const RejectsInvalidType: Story = {
   },
 }
 
+export const UnknownMimeType: Story = {
+  play: async ({ args, canvasElement }) => {
+    const file = new File(['image'], 'photo')
+    fireEvent.change(fileInput(canvasElement), { target: { files: [file] } })
+    await expect(args.onFilesSelected).toHaveBeenCalledWith([file])
+  },
+}
+
 export const Disabled: Story = {
   args: { disabled: true, description: 'File selection is disabled.' },
   play: async ({ canvasElement }) => {
