@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, expect, fireEvent, within } from 'storybook/test'
 
-import { FileDropzone } from './file-dropzone'
+import { FileDropzone } from '@/registry/default/ui/file-dropzone'
 
 const meta = {
   title: 'Cyphix/File Dropzone',

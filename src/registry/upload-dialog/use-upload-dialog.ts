@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { validateDropzoneFiles, type FileDropzoneRejection } from "@/registry/file-dropzone/file-dropzone-validation"
+import { validateDropzoneFiles, type FileDropzoneRejection } from "@/registry/default/ui/file-dropzone-validation"
 
 export type UploadDialogProgress = {
   state: "uploading" | "processing"

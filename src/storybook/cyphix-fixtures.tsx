@@ -2,7 +2,7 @@ import type { AuthUser } from '@cyphix/auth-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import type { AttachmentListItem } from '@/registry/attachment-list/attachment-list'
+import type { AttachmentListItem } from '@/registry/default/ui/attachment-list'
 import type { ChatPanelMessage } from '@/registry/chat-panel/chat-panel'
 import type { CollectionViewColumnDef } from '@/registry/collection-view/collection-view'
 import type { ComboboxOption } from '@/registry/creatable-combobox/creatable-combobox'

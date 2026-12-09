@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { FileDropzone } from "./file-dropzone"
-import { validateDropzoneFiles } from "./file-dropzone-validation"
+import { FileDropzone } from "@/registry/default/ui/file-dropzone"
+import { validateDropzoneFiles } from "@/registry/default/ui/file-dropzone-validation"
 
 describe("validateDropzoneFiles", () => {
   const unknownImage = new File(["test"], "photo.PNG")
