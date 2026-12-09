@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
-import { SettingsLayout } from './settings-layout'
+import { SettingsLayout } from '@/registry/default/ui/settings-layout'
 
 const meta = {
   title: 'Cyphix/Settings Layout',

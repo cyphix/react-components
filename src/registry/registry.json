@@ -253,7 +253,7 @@
       ],
       "files": [
         {
-          "path": "side-panel/side-panel.tsx",
+          "path": "default/ui/side-panel.tsx",
           "type": "registry:ui"
         }
       ]
@@ -339,7 +339,7 @@
       "registryDependencies": [],
       "files": [
         {
-          "path": "settings-nav/settings-nav.tsx",
+          "path": "default/ui/settings-nav.tsx",
           "type": "registry:ui"
         }
       ]
@@ -355,7 +355,7 @@
       "registryDependencies": [],
       "files": [
         {
-          "path": "settings-layout/settings-layout.tsx",
+          "path": "default/ui/settings-layout.tsx",
           "type": "registry:ui"
         }
       ]
@@ -372,7 +372,7 @@
       "registryDependencies": [],
       "files": [
         {
-          "path": "auth-admin-guard/auth-admin-guard.ts",
+          "path": "default/lib/auth-admin-guard.ts",
           "type": "registry:lib"
         }
       ]
@@ -398,7 +398,7 @@
       ],
       "files": [
         {
-          "path": "auth-login-form/auth-login-form.tsx",
+          "path": "default/ui/auth-login-form.tsx",
           "type": "registry:ui"
         }
       ]
@@ -426,7 +426,7 @@
       ],
       "files": [
         {
-          "path": "auth-profile-card/auth-profile-card.tsx",
+          "path": "default/ui/auth-profile-card.tsx",
           "type": "registry:ui"
         },
         {
@@ -458,7 +458,7 @@
       ],
       "files": [
         {
-          "path": "auth-passkeys-card/auth-passkeys-card.tsx",
+          "path": "default/ui/auth-passkeys-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -492,23 +492,23 @@
       ],
       "files": [
         {
-          "path": "auth-users-card/auth-users-card.tsx",
+          "path": "default/ui/auth-users-card.tsx",
           "type": "registry:ui"
         },
         {
-          "path": "auth-users-card/create-user-dialog.tsx",
+          "path": "default/ui/create-user-dialog.tsx",
           "type": "registry:ui"
         },
         {
-          "path": "auth-users-card/edit-user-dialog.tsx",
+          "path": "default/ui/edit-user-dialog.tsx",
           "type": "registry:ui"
         },
         {
-          "path": "auth-users-card/password-dialog.tsx",
+          "path": "default/ui/password-dialog.tsx",
           "type": "registry:ui"
         },
         {
-          "path": "auth-users-card/auth-password.ts",
+          "path": "default/ui/auth-password.ts",
           "type": "registry:ui"
         },
         {

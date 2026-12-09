@@ -6,8 +6,8 @@ import {
 } from "@cyphix/auth-react";
 import { redirect, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { requireAdminBeforeLoad } from "@/registry/auth-admin-guard/auth-admin-guard";
-import { LoginForm, type LoginFormProps } from "@/registry/auth-login-form/auth-login-form";
+import { requireAdminBeforeLoad } from "@/registry/default/lib/auth-admin-guard";
+import { LoginForm, type LoginFormProps } from "@/registry/default/ui/auth-login-form";
 
 function safeRedirect(value: unknown, loginPath: string) {
   if (

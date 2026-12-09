@@ -292,6 +292,8 @@ src/
     registry.json
     <name>/<name>.tsx
     <name>/<name>.stories.tsx  # Direct component stories
+    default/ui/               # Published UI imported by other registry items
+    default/lib/              # Published library code imported by registry items
   components/ui/              # Vendored shadcn primitives (not published)
   storybook/                  # Shared story fixtures
   mocks/server.ts             # MirageJS mock auth API
@@ -301,7 +303,9 @@ Stack: Vite, React, TypeScript, Tailwind CSS v4, Storybook, TanStack Router, Tan
 
 ## Add a custom component
 
-1. Create `src/registry/<name>/<name>.tsx`.
+1. Create `src/registry/<name>/<name>.tsx`. If other items import it, place it under
+   `src/registry/default/ui/` (or `default/lib/` for library code), so shadcn
+   rewrites imports to the consumer's UI or library alias.
 2. Declare it in `src/registry/registry.json` (paths relative to that file). Use plain names in `registryDependencies` for shadcn primitives, and `cyphix/react-components/<name>` for other custom components.
 3. Add a Storybook story at `src/registry/<name>/<name>.stories.tsx` with `component`, args/argTypes controls, and `play` interactions where useful.
 4. Validate:

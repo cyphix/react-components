@@ -9,9 +9,9 @@ import {
 } from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { ProfileCard } from "@/registry/auth-profile-card/auth-profile-card";
-import { SettingsLayout } from "@/registry/settings-layout/settings-layout";
-import { requireAdminBeforeLoad } from "./auth-admin-guard";
+import { ProfileCard } from "@/registry/default/ui/auth-profile-card";
+import { SettingsLayout } from "@/registry/default/ui/settings-layout";
+import { requireAdminBeforeLoad } from "@/registry/default/lib/auth-admin-guard";
 
 const admin: AuthUser = {
   id: 1, username: "alice", email: null, role: "admin", disabled: false,
