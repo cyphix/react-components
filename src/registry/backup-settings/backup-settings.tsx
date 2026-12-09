@@ -2,7 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Upload } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
@@ -27,7 +27,7 @@ export interface BackupJob {
 
 export interface BackupImportClient {
   exportBackup?: (url: string) => Promise<Response>;
-  stage: (file: File) => Promise<{ id: string }>;
+  stage: (file: File, onProgress?: (percentage: number) => void) => Promise<{ id: string }>;
   get: (id: string, signal: AbortSignal) => Promise<BackupJob>;
   restore: (id: string) => Promise<unknown>;
 }
@@ -36,18 +36,49 @@ async function request(path: string, init?: RequestInit) {
   const response = await fetch(path, init);
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(typeof body?.message === "string" ? body.message : `Backup request failed (${response.status}).`);
+    throw backupRequestError(response.status, body);
   }
   return response;
+}
+
+function backupRequestError(status: number, body: { message?: unknown } | null) {
+  return new Error(typeof body?.message === "string" ? body.message : `Backup request failed (${status}).`);
+}
+
+function stageWithProgress(
+  url: string,
+  body: FormData,
+  onProgress: (percentage: number) => void,
+): Promise<{ id: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress(100 * event.loaded / event.total);
+    });
+    xhr.open("POST", url);
+    xhr.responseType = "json";
+    xhr.addEventListener("load", () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(backupRequestError(xhr.status, xhr.response));
+      } else if (typeof xhr.response?.id === "string") {
+        resolve({ id: xhr.response.id });
+      } else {
+        reject(new Error("Backup upload did not return a job ID."));
+      }
+    });
+    xhr.addEventListener("error", () => reject(new Error("Backup upload failed.")));
+    xhr.send(body);
+  });
 }
 
 export function createBackupImportClient(importUrl = "/api/backup/import"): BackupImportClient {
   const path = (id: string) => `${importUrl}/${encodeURIComponent(id)}`;
   return {
     exportBackup: request,
-    stage: async (file) => {
+    stage: async (file, onProgress) => {
       const body = new FormData();
       body.set("file", file);
+      if (onProgress) return stageWithProgress(importUrl, body, onProgress);
       return (await request(importUrl, { method: "POST", body })).json();
     },
     get: async (id, signal) => (await request(path(id), { signal })).json(),
@@ -91,11 +122,15 @@ async function downloadBackup(response: Response) {
 export interface BackupSettingsProps {
   client?: BackupImportClient;
   exportUrl?: string;
+  streamExport?: boolean;
+  showUploadProgress?: boolean;
   exportDescription?: string;
   importDescription?: string;
   restoreDescription?: string;
   jobId?: string | null;
+  jobFilename?: string | null;
   onJobChange?: (id: string) => void;
+  onJobStaged?: (job: { id: string; fileName: string }) => void;
   onRestored?: (job: BackupJob) => void;
   pollInterval?: number;
 }
@@ -103,11 +138,15 @@ export interface BackupSettingsProps {
 export function BackupSettings({
   client = defaultClient,
   exportUrl = "/api/backup/export",
+  streamExport = false,
+  showUploadProgress = false,
   exportDescription = "Download a ZIP archive of your app data.",
   importDescription = "Upload a backup ZIP to validate it before restoring.",
   restoreDescription = "Restoring this archive changes app data. Review the backup preview before continuing.",
   jobId,
+  jobFilename,
   onJobChange,
+  onJobStaged,
   onRestored,
   pollInterval = 1000,
 }: BackupSettingsProps) {
@@ -117,9 +156,11 @@ export function BackupSettings({
   });
   const inputId = useId();
   const [localJob, setLocalJob] = useState<{ id: string; fileName: string }>();
+  const [uploadProgress, setUploadProgress] = useState<number>();
   const [confirm, setConfirm] = useState(false);
   const [reported, setReported] = useState<string>();
   const id = jobId === undefined ? localJob?.id : jobId;
+  const fileName = localJob && localJob.id === id ? localJob.fileName : jobFilename;
   const key = ["backup-settings", inputId, id];
   const job = useQuery({
     queryKey: key,
@@ -144,10 +185,14 @@ export function BackupSettings({
     },
   });
   const upload = useMutation({
-    mutationFn: (file: File) => client.stage(file),
+    mutationFn: (file: File) => showUploadProgress
+      ? client.stage(file, (percentage) => setUploadProgress(Math.round(percentage)))
+      : client.stage(file),
     onSuccess: ({ id }, file) => {
-      setLocalJob({ id, fileName: file.name });
+      const staged = { id, fileName: file.name };
+      setLocalJob(staged);
       onJobChange?.(id);
+      onJobStaged?.(staged);
     },
   });
   const busy = upload.isPending || restore.isPending || job.isFetching && !current ||
@@ -157,6 +202,7 @@ export function BackupSettings({
     onSubmit: async ({ value }) => {
       if (!value.archive || busy) return;
       restore.reset();
+      setUploadProgress(undefined);
       await upload.mutateAsync(value.archive).catch(() => undefined);
     },
   });
@@ -170,11 +216,19 @@ export function BackupSettings({
       <Card>
         <CardHeader><CardTitle>Export backup</CardTitle><CardDescription>{exportDescription}</CardDescription></CardHeader>
         <CardContent className="space-y-2">
-          <Button disabled={backupExport.isPending} onClick={() => backupExport.mutate()}>
-            <Download /> Export backup
-          </Button>
-          {backupExport.isPending && <p role="status">Preparing backup…</p>}
-          {backupExport.error && <p role="alert" className="text-destructive">{backupExport.error.message}</p>}
+          {streamExport ? (
+            <a href={exportUrl} download className={buttonVariants()}>
+              <Download /> Export backup
+            </a>
+          ) : (
+            <>
+              <Button disabled={backupExport.isPending} onClick={() => backupExport.mutate()}>
+                <Download /> Export backup
+              </Button>
+              {backupExport.isPending && <p role="status">Preparing backup…</p>}
+              {backupExport.error && <p role="alert" className="text-destructive">{backupExport.error.message}</p>}
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -199,7 +253,11 @@ export function BackupSettings({
             </form.Subscribe>
           </form>
 
-          {upload.isPending && <p role="status">Uploading backup…</p>}
+          {upload.isPending && (
+            <p role="status">
+              Uploading backup{showUploadProgress && uploadProgress !== undefined ? ` (${uploadProgress}%)` : ""}…
+            </p>
+          )}
           {!upload.isPending && current?.status === "validating" && <p role="status">Validating backup…</p>}
           {current?.status === "restoring" && <p role="status">Restoring backup…</p>}
           {(current?.status === "validating" || current?.status === "restoring") && current.progress != null &&
@@ -209,7 +267,7 @@ export function BackupSettings({
 
           {!upload.isPending && current?.status === "ready" && (
             <section aria-label="Backup preview" className="space-y-3 border-t pt-4">
-              {localJob && localJob.id === id && <p>ZIP: {localJob.fileName}</p>}
+              {fileName && <p>ZIP: {fileName}</p>}
               {current.manifest && (
                 <p>Validated backup created {new Date(current.manifest.created_at).toLocaleString()} (format version {current.manifest.version}).</p>
               )}

@@ -1,21 +1,39 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useRef, useState } from "react";
 import { expect, fn, spyOn, waitFor, within } from "storybook/test";
-import { BackupSettings } from "./backup-settings";
+import { Button } from "@/components/ui/button";
+import {
+  BackupSettings,
+  type BackupImportClient,
+  type BackupSettingsProps,
+  createBackupImportClient,
+} from "./backup-settings";
+
+const nativeBackupUrl = "data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==";
+
+function BackupSettingsWithStoryExport(args: BackupSettingsProps) {
+  return <BackupSettings {...args} exportUrl={args.exportUrl ?? (args.streamExport ? nativeBackupUrl : undefined)} />;
+}
 
 const meta = {
   title: "Cyphix/Backup Settings",
   component: BackupSettings,
+  render: (args) => <BackupSettingsWithStoryExport {...args} />,
   tags: ["autodocs"],
   args: { pollInterval: 100, onRestored: fn() },
   argTypes: {
     exportUrl: { control: "text" },
+    streamExport: { control: "boolean" },
+    showUploadProgress: { control: "boolean" },
     exportDescription: { control: "text" },
     importDescription: { control: "text" },
     restoreDescription: { control: "text" },
     pollInterval: { control: "number" },
     client: { control: false },
     jobId: { control: false },
+    jobFilename: { control: "text" },
     onJobChange: { control: false },
+    onJobStaged: { control: false },
     onRestored: { control: false },
   },
 } satisfies Meta<typeof BackupSettings>;
@@ -53,6 +71,26 @@ export const Export: Story = {
   },
 };
 
+export const StreamedExport: Story = {
+  args: {
+    streamExport: true,
+    client: { ...createBackupImportClient(), exportBackup: fn() },
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const link = canvas.getByRole("link", { name: "Export backup" });
+    await expect(link).toHaveAttribute("href", nativeBackupUrl);
+    await expect(link).toHaveAttribute("download", "");
+    const createUrl = spyOn(URL, "createObjectURL");
+    try {
+      await userEvent.click(link);
+      await expect(args.client?.exportBackup).not.toHaveBeenCalled();
+      await expect(createUrl).not.toHaveBeenCalled();
+    } finally {
+      createUrl.mockRestore();
+    }
+  },
+};
+
 export const Restore: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     await userEvent.upload(canvas.getByLabelText("Backup ZIP"), new File(["zip fixture"], "backup.zip", { type: "application/zip" }));
@@ -71,5 +109,86 @@ export const Restore: Story = {
     await expect(await canvas.findByText("Backup restored.", {}, { timeout: 5000 })).toBeVisible();
     await expect(page.queryByRole("dialog")).not.toBeInTheDocument();
     await waitFor(() => expect(args.onRestored).toHaveBeenCalledWith(expect.objectContaining({ status: "complete" })));
+  },
+};
+
+const jobStorageKey = "storybook.backup-settings.staged-job";
+
+function SavedBackupSettings({ args }: { args: BackupSettingsProps }) {
+  const [stagedJob, setStagedJob] = useState<{ id: string; fileName: string } | null>(() => {
+    const saved = sessionStorage.getItem(jobStorageKey);
+    return saved ? JSON.parse(saved) : null;
+  });
+  const finishUpload = useRef<() => void>(undefined);
+  const [client] = useState<BackupImportClient>(() => {
+    const rest = createBackupImportClient();
+    return {
+      ...rest,
+      stage: async (file, onProgress) => {
+        if (onProgress) {
+          await new Promise<void>((resolve) => {
+            finishUpload.current = resolve;
+            onProgress(42);
+          });
+          onProgress(100);
+        }
+        return rest.stage(file);
+      },
+    };
+  });
+
+  return (
+    <div className="space-y-4">
+      <Button type="button" variant="outline" onClick={() => finishUpload.current?.()}>
+        Finish simulated upload
+      </Button>
+      <BackupSettingsWithStoryExport
+        {...args}
+        client={client}
+        jobId={stagedJob?.id ?? null}
+        jobFilename={stagedJob?.fileName}
+        onJobStaged={(job) => {
+          sessionStorage.setItem(jobStorageKey, JSON.stringify(job));
+          setStagedJob(job);
+          args.onJobStaged?.(job);
+        }}
+      />
+    </div>
+  );
+}
+
+function UploadAndResumeDemo({ args }: { args: BackupSettingsProps }) {
+  const [mount, setMount] = useState(0);
+  return (
+    <div className="space-y-4">
+      <Button type="button" variant="outline" onClick={() => setMount((value) => value + 1)}>
+        Remount backup settings
+      </Button>
+      <SavedBackupSettings key={mount} args={args} />
+    </div>
+  );
+}
+
+export const UploadAndResume: Story = {
+  args: { showUploadProgress: true, onJobStaged: fn() },
+  render: (args) => <UploadAndResumeDemo args={args} />,
+  play: async ({ args, canvas, userEvent }) => {
+    try {
+      await userEvent.upload(canvas.getByLabelText("Backup ZIP"), new File(["zip fixture"], "original.zip", { type: "application/zip" }));
+      await userEvent.click(canvas.getByRole("button", { name: "Upload and validate" }));
+      await expect(await canvas.findByText("Uploading backup (42%)…")).toBeVisible();
+      await userEvent.click(canvas.getByRole("button", { name: "Finish simulated upload" }));
+      const region = { name: "Backup preview" };
+      const timeout = { timeout: 5000 };
+      await expect(await canvas.findByRole("region", region, timeout)).toHaveTextContent("ZIP: original.zip");
+      await expect(args.onJobStaged).toHaveBeenCalledWith({ id: expect.any(String), fileName: "original.zip" });
+
+      const originalInput = canvas.getByLabelText("Backup ZIP");
+      await userEvent.click(canvas.getByRole("button", { name: "Remount backup settings" }));
+      await expect(originalInput).not.toBeInTheDocument();
+      await expect(await canvas.findByRole("region", region, timeout)).toHaveTextContent("ZIP: original.zip");
+    } finally {
+      sessionStorage.removeItem(jobStorageKey);
+    }
   },
 };
