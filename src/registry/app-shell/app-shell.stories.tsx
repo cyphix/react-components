@@ -1,0 +1,109 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import { LayoutDashboard, Users } from "lucide-react";
+import { createContext, useContext, useState } from "react";
+import { expect, fn, waitFor, within } from "storybook/test";
+import { AppShell, type AppShellProps } from "./app-shell";
+
+const ShellArgsContext = createContext<AppShellProps>({ appName: "Cyphix", children: null });
+
+function ShellOutlet() {
+  const args = useContext(ShellArgsContext);
+  return <AppShell {...args}><Outlet /></AppShell>;
+}
+
+function DashboardPage() {
+  return useContext(ShellArgsContext).children;
+}
+
+function RoutedShell({ args }: { args: AppShellProps }) {
+  const [router] = useState(() => {
+    const root = createRootRoute({ component: ShellOutlet });
+    return createRouter({
+      routeTree: root.addChildren([
+        createRoute({ getParentRoute: () => root, path: "/", component: DashboardPage }),
+        createRoute({ getParentRoute: () => root, path: "/users", component: () => (
+          <h1 className="p-6 text-2xl">Users</h1>
+        ) }),
+        createRoute({ getParentRoute: () => root, path: "/profile", component: () => (
+          <h1 className="p-6 text-2xl">Profile settings</h1>
+        ) }),
+      ]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+  });
+  return <ShellArgsContext.Provider value={args}><RouterProvider router={router} /></ShellArgsContext.Provider>;
+}
+
+const meta = {
+  title: "Cyphix/App Shell",
+  component: AppShell,
+  tags: ["autodocs"],
+  parameters: { layout: "fullscreen" },
+  args: {
+    appName: "Cyphix",
+    defaultOpen: true,
+    groups: [{ label: "Workspace", items: [
+      { to: "/", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/users", label: "Users", icon: Users },
+    ] }],
+    account: { username: "Alex", settingsTo: "/profile", onSignOut: fn() },
+    children: <h1 className="p-6 text-2xl">Dashboard overview</h1>,
+  },
+  argTypes: {
+    appName: { control: "text" },
+    homeTo: { control: "text" },
+    defaultOpen: { control: "boolean" },
+    logo: { control: false },
+    groups: { control: false },
+    sidebar: { control: false },
+    sidebarFooter: { control: false },
+    header: { control: false },
+    headerActions: { control: false },
+    account: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<typeof AppShell>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  render: (args) => <RoutedShell args={args} />,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Dashboard overview" })).toBeVisible();
+    const sidebar = canvasElement.querySelector('[data-sidebar="sidebar"]')!;
+    await expect(sidebar).toBeVisible();
+    const toggle = within(canvas.getByRole("banner")).getByRole("button", { name: "Toggle Sidebar" });
+    await userEvent.click(toggle);
+    await expect(sidebar.closest("[data-state]")).toHaveAttribute("data-state", "collapsed");
+    await userEvent.click(toggle);
+    const usersLink = canvas.getByRole("link", { name: "Users" });
+    await userEvent.click(usersLink);
+    await expect(await canvas.findByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(usersLink).toHaveAttribute("aria-current", "page");
+    await expect(canvas.queryByRole("heading", { name: "Dashboard overview" })).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole("button", { name: /account menu for alex/i }));
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(await page.findByRole("menuitem", { name: "Settings" })).toHaveAttribute("href", "/profile");
+    const signOut = page.getByRole("menuitem", { name: "Sign out" });
+    await userEvent.click(signOut);
+    await expect(args.account?.onSignOut).toHaveBeenCalledOnce();
+    await waitFor(() => expect(signOut).not.toBeInTheDocument());
+  },
+};
+
+export const MobileNavigation: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: (args) => <RoutedShell args={args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Dashboard overview" })).toBeVisible();
+    await userEvent.click(within(canvas.getByRole("banner")).getByRole("button", { name: "Toggle Sidebar" }));
+    const page = within(canvasElement.ownerDocument.body);
+    const sheet = await page.findByRole("dialog", { name: "Sidebar" });
+    await userEvent.click(within(sheet).getByRole("link", { name: "Users" }));
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+    await expect(await canvas.findByRole("heading", { name: "Users" })).toBeVisible();
+  },
+};

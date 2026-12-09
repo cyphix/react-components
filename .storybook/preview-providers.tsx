@@ -11,7 +11,7 @@ import { useState, type ReactNode } from 'react'
 
 import { Toaster } from '@/components/ui/sonner'
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children, themeControlsPage }: { children: ReactNode; themeControlsPage?: boolean }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -33,14 +33,15 @@ export function Providers({ children }: { children: ReactNode }) {
     })
   })
 
-  return (
-    <ThemeProvider attribute="class" enableSystem={false} forcedTheme="dark">
-      <QueryClientProvider client={queryClient}>
-        <RouterContextProvider router={router}>
-          {children}
-          <Toaster theme="dark" />
-        </RouterContextProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+  const content = (
+    <QueryClientProvider client={queryClient}>
+      <RouterContextProvider router={router}>
+        {children}
+        <Toaster theme="dark" />
+      </RouterContextProvider>
+    </QueryClientProvider>
+  )
+  return themeControlsPage ? content : (
+    <ThemeProvider attribute="class" enableSystem={false} forcedTheme="dark">{content}</ThemeProvider>
   )
 }

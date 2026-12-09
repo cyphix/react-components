@@ -11,8 +11,8 @@ if (import.meta.env.DEV || import.meta.env.VITE_MOCK_API !== 'false') {
 
 const preview: Preview = {
   decorators: [
-    (Story) => (
-      <Providers>
+    (Story, { parameters }) => (
+      <Providers themeControlsPage={parameters.themeControlsPage}>
         <Story />
       </Providers>
     ),
