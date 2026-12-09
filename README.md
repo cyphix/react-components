@@ -197,7 +197,9 @@ an `onSignedIn(user)` callback (e.g. to reset the app's cache before navigation)
 `createAuthRouteGuards({ loginPath, profilePath })` supplies `authenticated`
 for the protected layout, `settingsIndex` to redirect to Profile, and `admin`
 for Users, OIDC, Backup and other restricted routes. The admin guard expects
-the QueryClient in the router context.
+the QueryClient in the router context. If auth is mounted somewhere other than
+`/auth`, pass the same `client` to both route helpers that you use in
+`AuthClientContext` for the login form.
 
 #### Backup settings
 

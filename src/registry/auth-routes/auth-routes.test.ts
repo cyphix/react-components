@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { createLoginRouteOptions } from "./auth-routes";
+import { AuthClient, type AuthUser } from "@cyphix/auth-react";
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+import { createAuthRouteGuards, createLoginRouteOptions } from "./auth-routes";
 
 describe("login route search", () => {
   const { validateSearch } = createLoginRouteOptions({ loginPath: "/sign-in" });
@@ -20,5 +22,27 @@ describe("login route search", () => {
     42,
   ])("rejects unsafe or looping targets: %s", (redirect) => {
     expect(validateSearch({ redirect })).toEqual({ redirect: undefined });
+  });
+});
+
+describe("configured auth client", () => {
+  it("uses the app client for guest, authenticated, and admin session lookups", async () => {
+    const client = new AuthClient("/api/session");
+    const user: AuthUser = {
+      id: 1, username: "admin", email: null, role: "admin", disabled: false,
+      hasPassword: true, passkeyCount: 0, oidcLinked: false,
+      createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
+    };
+    const me = vi.spyOn(client, "me").mockResolvedValue(user);
+    const { beforeLoad } = createLoginRouteOptions({ client, fallbackPath: "/dashboard" });
+    const guards = createAuthRouteGuards({ client });
+    const location = { href: "/settings/users" };
+
+    await expect(beforeLoad({ search: {} })).rejects.toMatchObject({ options: { to: "/dashboard" } });
+    expect(me).toHaveBeenCalledTimes(1);
+    await expect(guards.authenticated({ location })).resolves.toEqual({ user });
+    expect(me).toHaveBeenCalledTimes(2);
+    await expect(guards.admin({ location, context: { queryClient: new QueryClient() } })).resolves.toBeUndefined();
+    expect(me).toHaveBeenCalledTimes(3);
   });
 });

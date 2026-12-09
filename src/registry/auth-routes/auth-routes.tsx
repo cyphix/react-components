@@ -1,4 +1,5 @@
 import {
+  type AuthClient,
   type AuthUser,
   requireAuthBeforeLoad,
   requireGuestBeforeLoad,
@@ -25,24 +26,26 @@ function safeRedirect(value: unknown, loginPath: string) {
 export function createLoginRouteOptions({
   loginPath = "/login",
   fallbackPath = "/",
-}: { loginPath?: string; fallbackPath?: string } = {}) {
+  client,
+}: { loginPath?: string; fallbackPath?: string; client?: AuthClient } = {}) {
   return {
     validateSearch: (search: Record<string, unknown>) => ({
       redirect: safeRedirect(search.redirect, loginPath),
     }),
-    beforeLoad: requireGuestBeforeLoad({ loginPath, fallbackPath }),
+    beforeLoad: requireGuestBeforeLoad({ loginPath, fallbackPath, client }),
   };
 }
 
 export function createAuthRouteGuards({
   loginPath = "/login",
   profilePath = "/settings/profile",
-}: { loginPath?: string; profilePath?: string } = {}) {
+  client,
+}: { loginPath?: string; profilePath?: string; client?: AuthClient } = {}) {
   return {
-    authenticated: requireAuthBeforeLoad({ loginPath }),
+    authenticated: requireAuthBeforeLoad({ loginPath, client }),
     settingsIndex: () => { throw redirect({ to: profilePath }); },
     admin: (args: Parameters<typeof requireAdminBeforeLoad>[0]) =>
-      requireAdminBeforeLoad({ ...args, loginTo: loginPath, redirectTo: profilePath }),
+      requireAdminBeforeLoad({ ...args, client: args.client ?? client, loginTo: loginPath, redirectTo: profilePath }),
   };
 }
 
