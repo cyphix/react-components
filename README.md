@@ -155,6 +155,25 @@ or migrate that preference when integrating.
 </ThemeProvider>
 ```
 
+The provider applies the class before React's first paint and doesn't render
+a script. To apply it before the app bundle loads, use a script in your HTML
+`<head>` with the same storage key and default as your provider. For example,
+with `storageKey="my-app-color-mode"` and the system default:
+
+```html
+<script>
+  let theme;
+  try {
+    theme = localStorage.getItem("my-app-color-mode");
+  } catch {}
+  if (theme !== "light" && theme !== "dark") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.classList.add(theme);
+  document.documentElement.style.colorScheme = theme;
+</script>
+```
+
 #### Auth settings and routes
 
 Both blocks use the consumer's existing `@cyphix/auth-react` installation and

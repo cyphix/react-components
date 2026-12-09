@@ -76,7 +76,7 @@
       "type": "registry:lib",
       "title": "Theme",
       "description": "Persistent light, dark, and system theme provider and toggle.",
-      "dependencies": ["react","next-themes","lucide-react"],
+      "dependencies": ["react","lucide-react"],
       "registryDependencies": ["button","dropdown-menu"],
       "files": [
         {

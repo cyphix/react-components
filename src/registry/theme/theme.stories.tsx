@@ -25,6 +25,7 @@ type Story = StoryObj<typeof meta>;
 export const Toggle: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const doc = canvasElement.ownerDocument;
+    await expect(canvasElement.querySelector("script")).not.toBeInTheDocument();
     const page = within(doc.body);
     const button = canvas.getByRole("button", { name: args.label });
     await userEvent.click(button);
