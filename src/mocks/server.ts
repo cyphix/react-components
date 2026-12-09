@@ -65,6 +65,34 @@ export function makeServer({ environment = 'development' } = {}) {
       this.get('/admin/users/:id/avatar', avatar)
       this.put('/api/me/avatar', () => { hasAvatar = true; if (session) session.updatedAt = new Date().toISOString(); return new Response(204) })
       this.delete('/api/me/avatar', () => { hasAvatar = false; if (session) session.updatedAt = new Date().toISOString(); return new Response(204) })
+      const backupJobs = new Map<string, { status: string; reads: number }>()
+      let nextBackupId = 1
+      this.get('/api/backup/export', () => new Response(200, { 'Content-Type': 'application/zip' }, 'Storybook backup fixture'))
+      this.post('/api/backup/import', () => {
+        const id = String(nextBackupId++)
+        backupJobs.set(id, { status: 'validating', reads: 0 })
+        return { id }
+      })
+      this.get('/api/backup/import/:id', (_schema, request) => {
+        const id = request.params.id
+        const job = backupJobs.get(id)
+        if (!job) return new Response(404, {}, { message: 'Backup not found' })
+        if (job.reads++ > 0) {
+          if (job.status === 'validating') job.status = 'ready'
+          if (job.status === 'restoring') job.status = 'complete'
+        }
+        return {
+          id, status: job.status,
+          manifest: { version: 1, created_at: '2026-01-01T00:00:00Z', counts: { records: 12 } },
+        }
+      })
+      this.post('/api/backup/import/:id/apply', (_schema, request) => {
+        const job = backupJobs.get(request.params.id)
+        if (!job || job.status !== 'ready') return new Response(409, {}, { message: 'Backup is not ready' })
+        job.status = 'restoring'
+        job.reads = 0
+        return new Response(204)
+      })
       this.namespace = 'api'
       // Small delay so loading states are observable in stories.
       this.timing = 400

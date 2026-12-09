@@ -43,6 +43,12 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `file-dropzone` | Keyboard-accessible file picker and drop target with type, byte, and per-selection count limits |
 | `upload-progress` | Separate green upload and blue server-processing bars with optional cancel and retry actions |
 | `attachment-list` | Attachment rows with optional thumbnails, download links, and remove callbacks |
+| `app-shell` | Responsive navigation shell with sidebar, header, and an optional account menu |
+| `auth-settings` | Account settings layout and reusable Profile, Security, and Users sections |
+| `auth-routes` | TanStack login and settings route wiring, guards, and login page |
+| `backup-settings` | Admin export, validation, and confirmed restore of backup ZIPs |
+| `infinite-sentinel` | Intersection observer marker for loading the next server page |
+| `theme` | Persistent light, dark, and system theme provider and toggle |
 
 Vendored shadcn/ui primitives in `src/components/ui/` are used by this app and by custom components during development. They are **not** published by this registry. When a custom component depends on a shadcn primitive, it lists a plain name in `registryDependencies` (e.g. `"button"`), which resolves to the official shadcn registry for consumers.
 
@@ -71,6 +77,12 @@ can open its create dialog and update the controlled selection after creation.
 
 ### Media UI
 
+```bash
+pnpm dlx shadcn@latest add cyphix/react-components/file-dropzone
+pnpm dlx shadcn@latest add cyphix/react-components/upload-progress
+pnpm dlx shadcn@latest add cyphix/react-components/attachment-list
+```
+
 Use `FileDropzone` with `onFilesSelected` to start an upload in your app and
 `onFilesRejected` to explain which files were rejected and why. `accept` uses
 the native file input syntax (extensions, MIME types, and MIME wildcards).
@@ -89,6 +101,147 @@ any polling or event subscription; the component does not contact the backend.
 `downloadUrl` where available and `onRemove` when the app allows removal.
 These components do not upload or delete files themselves. The app owns
 transport, authorization, and server-side file validation.
+
+```tsx
+<FileDropzone accept="image/*" maxBytes={5_000_000} onFilesSelected={queueUpload} />
+<UploadProgress fileName="photo.jpg" state="uploading" uploadPercent={42} onCancel={cancelUpload} />
+<AttachmentList attachments={[{ id: "1", name: "photo.jpg", downloadUrl: "/files/1" }]} />
+```
+
+### Shared app blocks and utilities
+
+```bash
+pnpm dlx shadcn@latest add cyphix/react-components/app-shell
+pnpm dlx shadcn@latest add cyphix/react-components/auth-settings
+pnpm dlx shadcn@latest add cyphix/react-components/auth-routes
+pnpm dlx shadcn@latest add cyphix/react-components/backup-settings
+pnpm dlx shadcn@latest add cyphix/react-components/infinite-sentinel
+pnpm dlx shadcn@latest add cyphix/react-components/theme
+```
+
+#### App shell and theme
+
+`AppShell` runs inside TanStack Router. Pass `appName`, a `homeTo` link (default
+`/`), an optional `logo`, `groups` of navigation items (`to`, `label`, optional
+`icon`, optional `exact`), and route content as `children`. Filter links for
+permissions in the app, and protect the routes independently. Add a version or
+other content via `sidebarFooter`, put controls in `headerActions`, or supply
+`sidebar` or `header` to replace the respective default. The optional `account`
+object takes `username`, `avatarUrl`, `settingsTo`, and `onSignOut`; the app
+owns session handling. Set `defaultOpen` to override the shadcn sidebar cookie.
+
+`theme` installs `ThemeProvider`, `useTheme`, and `ThemeToggle` under `@/lib/theme`.
+Wrap the app once. The provider applies the theme via the root CSS class and
+tracks system changes. Set `storageKey` per app and optionally set
+`defaultTheme` (defaults to system), `forcedTheme`, or `keyboardShortcut`
+(opt-in **D**, ignored in edit fields). The hook exposes `theme`,
+`resolvedTheme`, `setTheme`, and `forcedTheme`; the toggle takes a `label`.
+Existing apps that used a Zustand JSON record should choose a new storage key
+or migrate that preference when integrating.
+
+```tsx
+<ThemeProvider storageKey="my-app-color-mode">
+  <AppShell
+    appName="My App"
+    groups={[{ label: "Workspace", items: [{ to: "/", label: "Dashboard" }] }]}
+    headerActions={<ThemeToggle />}
+    account={{ username: user.username, settingsTo: "/settings", onSignOut }}
+  >
+    <Outlet />
+  </AppShell>
+</ThemeProvider>
+```
+
+#### Auth settings and routes
+
+Both blocks use the consumer's existing `@cyphix/auth-react` installation and
+expect the app's TanStack Router and Query providers. File routes and the
+generated route tree stay in the app.
+
+`AuthSettings` wraps the settings outlet and filters admin links using the
+current session. It accepts `title`, `description`, `basePath` (default
+`/settings`), an optional `authenticationTo` link for the app's OIDC page,
+and additional `sections` (`to`, `label`, `icon`, optional `admin`).
+Use the section components in the child routes:
+
+- Profile: `<AuthSettingsProfile avatarPath="/api/me/avatar" />` derives the
+  current user. It also accepts `avatarBaseUrl` and `accept`.
+- Security: `<AuthSettingsSecurity><PasswordCard /></AuthSettingsSecurity>`
+  shows passkeys when enabled in the auth config; `showPasskeys` overrides
+  that. Supply any app-owned password UI as children.
+- Users: `<AuthSettingsUsers adminAvatarPath={adminAvatarPath} />` takes a
+  function from user ID to avatar path. It also
+  accepts `avatarBaseUrl` and optional extra cards as children. Guard the
+  route as well; the component's admin check is not server authorization.
+
+```tsx
+// routes/login.tsx
+export const Route = createFileRoute("/login")({
+  ...createLoginRouteOptions({ fallbackPath: "/dashboard" }),
+  component: function LoginRoute() {
+    const { redirect } = Route.useSearch();
+    return <AuthLoginPage appName="My App" fallbackPath="/dashboard" redirectTo={redirect} />;
+  },
+});
+
+// routes/_authed/settings.tsx (routes use the same basePath)
+export const Route = createFileRoute("/_authed/settings")({
+  component: () => <AuthSettings><Outlet /></AuthSettings>,
+});
+```
+
+`createLoginRouteOptions` supplies search validation and a guest guard; set
+the same `loginPath` and `fallbackPath` on `AuthLoginPage` if overridden.
+The page accepts the login form's branding props, an optional `banner`, and
+an `onSignedIn(user)` callback (e.g. to reset the app's cache before navigation).
+`createAuthRouteGuards({ loginPath, profilePath })` supplies `authenticated`
+for the protected layout, `settingsIndex` to redirect to Profile, and `admin`
+for Users, OIDC, Backup and other restricted routes. The admin guard expects
+the QueryClient in the router context.
+
+#### Backup settings
+
+Add the block to an admin-guarded route (the server must enforce admin access
+on every backup endpoint):
+
+```tsx
+export const Route = createFileRoute("/_authed/settings/backup")({
+  beforeLoad: createAuthRouteGuards().admin,
+  component: () => <BackupSettings onRestored={() => refreshAppData()} />,
+});
+```
+
+`BackupSettings` links directly to `exportUrl` (default
+`/api/backup/export`). It stages multipart `file` at `/api/backup/import`,
+polls the resulting job, previews the available manifest, and requires
+confirmation before submitting the restore. The default client uses
+`GET /api/backup/import/:id` and `POST /api/backup/import/:id/apply`.
+Use `createBackupImportClient(importUrl)` for another REST base path or pass a
+`client` with `stage(file)`, `get(id, signal)`, and `restore(id)` to adapt
+GraphQL or app-specific job endpoints to the exported `BackupJob` type.
+Customize `exportDescription`, `importDescription`, and
+`restoreDescription` to explain what the app includes or replaces. Set
+`pollInterval` in milliseconds (default 1000). To resume a job after reload,
+persist its ID with `onJobChange` and pass it back as `jobId`; leave
+`jobId` undefined for local state. `onRestored` runs when a completed job is
+observed. App-specific job history, cancellation, and cache invalidation stay
+with the app.
+
+#### Infinite sentinel
+
+Place `InfiniteSentinel` after the last rendered page. It calls `onVisible`
+when the marker enters the viewport; pass `root` for a nested scroll
+container or `rootMargin` to prefetch before the marker is visible.
+Disable observation while fetching or after the last page; the app owns
+server pagination and can provide a manual Load more action.
+
+```tsx
+<InfiniteSentinel
+  disabled={!hasNextPage || isFetchingNextPage}
+  onVisible={() => void fetchNextPage()}
+  rootMargin="200px"
+/>
+```
 
 ## Local development
 

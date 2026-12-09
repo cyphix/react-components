@@ -2,6 +2,90 @@
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "items": [
     {
+      "name": "app-shell",
+      "type": "registry:block",
+      "title": "App Shell",
+      "description": "Responsive sidebar, navigation groups, header, and account menu.",
+      "dependencies": ["react","lucide-react","@tanstack/react-router"],
+      "registryDependencies": ["avatar","dropdown-menu","sidebar"],
+      "files": [
+        {
+          "path": "app-shell/app-shell.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "auth-settings",
+      "type": "registry:block",
+      "title": "Auth Settings",
+      "description": "Settings layout and shared account sections. Requires the app's @cyphix/auth-react.",
+      "dependencies": ["react","lucide-react"],
+      "registryDependencies": ["cyphix/react-components/settings-layout","cyphix/react-components/settings-nav","cyphix/react-components/auth-profile-card","cyphix/react-components/auth-passkeys-card","cyphix/react-components/auth-users-card"],
+      "files": [
+        {
+          "path": "auth-settings/auth-settings.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "auth-routes",
+      "type": "registry:block",
+      "title": "Auth Routes",
+      "description": "TanStack Router guards and login page. Requires the app's @cyphix/auth-react.",
+      "dependencies": ["react","@tanstack/react-router"],
+      "registryDependencies": ["cyphix/react-components/auth-admin-guard","cyphix/react-components/auth-login-form"],
+      "files": [
+        {
+          "path": "auth-routes/auth-routes.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "backup-settings",
+      "type": "registry:block",
+      "title": "Backup Settings",
+      "description": "Admin backup export and staged ZIP restore workflow.",
+      "dependencies": ["react","lucide-react","@tanstack/react-form","@tanstack/react-query"],
+      "registryDependencies": ["button","card","dialog","field","input","progress"],
+      "files": [
+        {
+          "path": "backup-settings/backup-settings.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "infinite-sentinel",
+      "type": "registry:ui",
+      "title": "Infinite Sentinel",
+      "description": "Observes the end of a list to request the next page.",
+      "dependencies": ["react"],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "infinite-sentinel/infinite-sentinel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "theme",
+      "type": "registry:lib",
+      "title": "Theme",
+      "description": "Persistent light, dark, and system theme provider and toggle.",
+      "dependencies": ["react","next-themes","lucide-react"],
+      "registryDependencies": ["button","dropdown-menu"],
+      "files": [
+        {
+          "path": "theme/theme.tsx",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "file-dropzone",
       "type": "registry:ui",
       "title": "File Dropzone",
