@@ -93,3 +93,17 @@ export const Default: Story = {
     await waitFor(() => expect(signOut).not.toBeInTheDocument());
   },
 };
+
+export const MobileNavigation: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: (args) => <RoutedShell args={args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Dashboard overview" })).toBeVisible();
+    await userEvent.click(within(canvas.getByRole("banner")).getByRole("button", { name: "Toggle Sidebar" }));
+    const page = within(canvasElement.ownerDocument.body);
+    const sheet = await page.findByRole("dialog", { name: "Sidebar" });
+    await userEvent.click(within(sheet).getByRole("link", { name: "Users" }));
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+    await expect(await canvas.findByRole("heading", { name: "Users" })).toBeVisible();
+  },
+};

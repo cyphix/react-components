@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { LogOut, Settings, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
@@ -9,7 +9,7 @@ import {
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
-  SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar";
 
 export interface AppShellNavItem {
@@ -38,23 +38,35 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({
-  appName, homeTo = "/", logo, groups = [], sidebar, sidebarFooter, header,
-  headerActions, account, defaultOpen, children,
-}: AppShellProps) {
+export function AppShell({ defaultOpen, ...props }: AppShellProps) {
   const open = defaultOpen ?? (
     typeof document === "undefined" || !document.cookie.split(/;\s*/).includes("sidebar_state=false")
   );
+  return <SidebarProvider defaultOpen={open}><AppShellContent {...props} /></SidebarProvider>;
+}
+
+function AppShellContent({
+  appName, homeTo = "/", logo, groups = [], sidebar, sidebarFooter, header,
+  headerActions, account, children,
+}: Omit<AppShellProps, "defaultOpen">) {
+  const { isMobile, setOpenMobile } = useSidebar();
   const initials = account?.username.slice(0, 2).toUpperCase();
 
+  function closeMobileSidebar(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      isMobile && !event.defaultPrevented && event.button === 0 &&
+      !event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey
+    ) setOpenMobile(false);
+  }
+
   return (
-    <SidebarProvider defaultOpen={open}>
+    <>
       {sidebar ?? (
         <Sidebar collapsible="icon">
           <SidebarHeader>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton size="lg" tooltip={appName} render={<Link to={homeTo} />}>
+                <SidebarMenuButton size="lg" tooltip={appName} render={<Link to={homeTo} onClick={closeMobileSidebar} />}>
                   {logo}<span className="truncate font-semibold">{appName}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -70,7 +82,7 @@ export function AppShell({
                       <SidebarMenuItem key={to}>
                         <SidebarMenuButton
                           tooltip={label}
-                          render={<Link to={to} activeOptions={{ exact: exact ?? to === "/" }} />}
+                          render={<Link to={to} activeOptions={{ exact: exact ?? to === "/" }} onClick={closeMobileSidebar} />}
                           className="data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
                         >
                           {Icon && <Icon />}<span>{label}</span>
@@ -126,6 +138,6 @@ export function AppShell({
         )}
         <div className="flex-1">{children}</div>
       </SidebarInset>
-    </SidebarProvider>
+    </>
   );
 }
