@@ -155,6 +155,25 @@ or migrate that preference when integrating.
 </ThemeProvider>
 ```
 
+The provider applies the class before React's first paint and doesn't render
+a script. To apply it before the app bundle loads, use a script in your HTML
+`<head>` with the same storage key and default as your provider. For example,
+with `storageKey="my-app-color-mode"` and the system default:
+
+```html
+<script>
+  let theme;
+  try {
+    theme = localStorage.getItem("my-app-color-mode");
+  } catch {}
+  if (theme !== "light" && theme !== "dark") {
+    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.classList.add(theme);
+  document.documentElement.style.colorScheme = theme;
+</script>
+```
+
 #### Auth settings and routes
 
 Both blocks use the consumer's existing `@cyphix/auth-react` installation and
@@ -227,7 +246,8 @@ header to supply the filename. The browser handles download progress and errors.
 
 The block stages multipart `file` at `/api/backup/import`,
 polls the resulting job, previews the available manifest, and requires
-confirmation before submitting the restore. The default client uses
+confirmation before submitting the restore. The preview shows the export time
+only when the manifest includes a valid `created_at`. The default client uses
 `GET /api/backup/import/:id` and `POST /api/backup/import/:id/apply`.
 Use `createBackupImportClient(importUrl)` for another REST base path or pass a
 `client` with `stage(file)`, `get(id, signal)`, and `restore(id)` to adapt
