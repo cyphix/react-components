@@ -67,7 +67,7 @@ export function makeServer({ environment = 'development' } = {}) {
       this.get('/admin/users/:id/avatar', avatar)
       this.put('/api/me/avatar', () => { hasAvatar = true; if (session) session.updatedAt = new Date().toISOString(); return new Response(204) })
       this.delete('/api/me/avatar', () => { hasAvatar = false; if (session) session.updatedAt = new Date().toISOString(); return new Response(204) })
-      const backupJobs = new Map<string, { status: string; reads: number }>()
+      const backupJobs = new Map<string, { status: string; reads: number; legacy: boolean }>()
       let nextBackupId = 1
       this.get('/api/backup/export', () => new Response(200, {
         'Content-Type': 'application/zip',
@@ -75,9 +75,9 @@ export function makeServer({ environment = 'development' } = {}) {
         'Content-Length': String(atob(backupArchive).length),
         'X-Mirage-Body-Encoding': 'base64',
       }, backupArchive))
-      this.post('/api/backup/import', () => {
+      this.post('/api/backup/import', (_schema, request) => {
         const id = String(nextBackupId++)
-        backupJobs.set(id, { status: 'validating', reads: 0 })
+        backupJobs.set(id, { status: 'validating', reads: 0, legacy: request.queryParams.version === '1' })
         return { id }
       })
       this.get('/api/backup/import/:id', (_schema, request) => {
@@ -90,7 +90,9 @@ export function makeServer({ environment = 'development' } = {}) {
         }
         return {
           id, status: job.status,
-          manifest: { version: 1, created_at: '2026-01-01T00:00:00Z', counts: { records: 12 } },
+          manifest: job.legacy
+            ? { version: 1, counts: { records: 12 } }
+            : { version: 2, created_at: '2026-01-01T00:00:00Z', counts: { records: 12 } },
         }
       })
       this.post('/api/backup/import/:id/apply', (_schema, request) => {

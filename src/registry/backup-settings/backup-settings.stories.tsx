@@ -96,6 +96,7 @@ export const Restore: Story = {
     await userEvent.upload(canvas.getByLabelText("Backup ZIP"), new File(["zip fixture"], "backup.zip", { type: "application/zip" }));
     await userEvent.click(canvas.getByRole("button", { name: "Upload and validate" }));
     await expect(await canvas.findByRole("region", { name: "Backup preview" }, { timeout: 5000 })).toHaveTextContent("ZIP: backup.zip");
+    await expect(canvas.getByText(/Validated backup created .*format version 2/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Restore backup" }));
 
     const page = within(canvasElement.ownerDocument.body);
@@ -109,6 +110,23 @@ export const Restore: Story = {
     await expect(await canvas.findByText("Backup restored.", {}, { timeout: 5000 })).toBeVisible();
     await expect(page.queryByRole("dialog")).not.toBeInTheDocument();
     await waitFor(() => expect(args.onRestored).toHaveBeenCalledWith(expect.objectContaining({ status: "complete" })));
+  },
+};
+
+export const VersionOnePreview: Story = {
+  args: {
+    client: {
+      ...createBackupImportClient(),
+      stage: createBackupImportClient("/api/backup/import?version=1").stage,
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.upload(canvas.getByLabelText("Backup ZIP"), new File(["zip fixture"], "v1-backup.zip", { type: "application/zip" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Upload and validate" }));
+    const preview = within(await canvas.findByRole("region", { name: "Backup preview" }, { timeout: 5000 }));
+    await expect(preview.getByText("Validated backup (format version 1).")).toBeVisible();
+    await expect(preview.getByText("Records")).toBeVisible();
+    await expect(preview.queryByText(/Invalid Date|backup created/)).not.toBeInTheDocument();
   },
 };
 

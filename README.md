@@ -227,7 +227,8 @@ header to supply the filename. The browser handles download progress and errors.
 
 The block stages multipart `file` at `/api/backup/import`,
 polls the resulting job, previews the available manifest, and requires
-confirmation before submitting the restore. The default client uses
+confirmation before submitting the restore. The preview shows the export time
+only when the manifest includes a valid `created_at`. The default client uses
 `GET /api/backup/import/:id` and `POST /api/backup/import/:id/apply`.
 Use `createBackupImportClient(importUrl)` for another REST base path or pass a
 `client` with `stage(file)`, `get(id, signal)`, and `restore(id)` to adapt

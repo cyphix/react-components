@@ -17,7 +17,7 @@ export interface BackupJob {
   status: "validating" | "ready" | "restoring" | "complete" | "failed";
   manifest?: {
     version: number | string;
-    created_at: string;
+    created_at?: string;
     counts: Record<string, number>;
     missing_media?: string[];
   } | null;
@@ -210,6 +210,7 @@ export function BackupSettings({
     (current?.status === "failed" ? current.error || "The backup could not be restored." : undefined);
   const counts = Object.entries(current?.manifest?.counts ?? {}).filter(([, count]) => count > 0);
   const missingMedia = current?.manifest?.missing_media?.length ?? 0;
+  const createdAt = Date.parse(current?.manifest?.created_at ?? "");
 
   return (
     <div className="flex flex-col gap-6">
@@ -269,7 +270,11 @@ export function BackupSettings({
             <section aria-label="Backup preview" className="space-y-3 border-t pt-4">
               {fileName && <p>ZIP: {fileName}</p>}
               {current.manifest && (
-                <p>Validated backup created {new Date(current.manifest.created_at).toLocaleString()} (format version {current.manifest.version}).</p>
+                <p>
+                  Validated backup
+                  {Number.isFinite(createdAt) && ` created ${new Date(createdAt).toLocaleString()}`}
+                  {" "}(format version {current.manifest.version}).
+                </p>
               )}
               {missingMedia > 0 && <p>Missing original media files: {missingMedia.toLocaleString()}.</p>}
               {counts.length > 0 && (
