@@ -1,7 +1,9 @@
 import { createServer, Response } from 'miragejs'
 
+const backupArchive = 'UEsDBBQAAAAAAAAAIQDa0dOODgAAAA4AAAALAAAAYmFja3VwLmpzb257InJlY29yZHMiOltdfVBLAQIUAxQAAAAAAAAAIQDa0dOODgAAAA4AAAALAAAAAAAAAAAAAACAAQAAAABiYWNrdXAuanNvblBLBQYAAAAAAQABADkAAAA3AAAAAAA='
+
 export function makeServer({ environment = 'development' } = {}) {
-  return createServer({
+  const server = createServer({
     environment,
     routes() {
       const initialUser = { id: 1, username: 'admin', email: 'admin@example.com', role: 'admin', disabled: false, hasPassword: true, passkeyCount: 1, oidcLinked: false, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }
@@ -67,7 +69,12 @@ export function makeServer({ environment = 'development' } = {}) {
       this.delete('/api/me/avatar', () => { hasAvatar = false; if (session) session.updatedAt = new Date().toISOString(); return new Response(204) })
       const backupJobs = new Map<string, { status: string; reads: number }>()
       let nextBackupId = 1
-      this.get('/api/backup/export', () => new Response(200, { 'Content-Type': 'application/zip' }, 'Storybook backup fixture'))
+      this.get('/api/backup/export', () => new Response(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="storybook-backup.zip"',
+        'Content-Length': String(atob(backupArchive).length),
+        'X-Mirage-Body-Encoding': 'base64',
+      }, backupArchive))
       this.post('/api/backup/import', () => {
         const id = String(nextBackupId++)
         backupJobs.set(id, { status: 'validating', reads: 0 })
@@ -98,4 +105,23 @@ export function makeServer({ environment = 'development' } = {}) {
       this.timing = 400
     },
   })
+
+  // Pretender's fake XHR only accepts string bodies.
+  const fetch = globalThis.fetch
+  const shutdown = server.shutdown.bind(server)
+  globalThis.fetch = async (input, init) => {
+    const response = await fetch(input, init)
+    if (response.headers.get('X-Mirage-Body-Encoding') !== 'base64') return response
+
+    const headers = new Headers(response.headers)
+    headers.delete('X-Mirage-Body-Encoding')
+    const bytes = Uint8Array.from(atob(await response.text()), (character) => character.charCodeAt(0))
+    const blob = new Blob([bytes], { type: headers.get('Content-Type') ?? '' })
+    return new globalThis.Response(blob, { status: response.status, headers })
+  }
+  server.shutdown = () => {
+    globalThis.fetch = fetch
+    shutdown()
+  }
+  return server
 }

@@ -2,7 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Upload } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
@@ -26,6 +26,7 @@ export interface BackupJob {
 }
 
 export interface BackupImportClient {
+  exportBackup?: (url: string) => Promise<Response>;
   stage: (file: File) => Promise<{ id: string }>;
   get: (id: string, signal: AbortSignal) => Promise<BackupJob>;
   restore: (id: string) => Promise<unknown>;
@@ -43,6 +44,7 @@ async function request(path: string, init?: RequestInit) {
 export function createBackupImportClient(importUrl = "/api/backup/import"): BackupImportClient {
   const path = (id: string) => `${importUrl}/${encodeURIComponent(id)}`;
   return {
+    exportBackup: request,
     stage: async (file) => {
       const body = new FormData();
       body.set("file", file);
@@ -54,6 +56,37 @@ export function createBackupImportClient(importUrl = "/api/backup/import"): Back
 }
 
 const defaultClient = createBackupImportClient();
+
+function exportFilename(disposition: string | null) {
+  const extended = disposition?.match(/(?:^|;)\s*filename\*\s*=\s*UTF-8'[^']*'([^;]+)/i)?.[1];
+  if (extended) {
+    try {
+      const filename = decodeURIComponent(extended.trim()).trim();
+      if (filename) return filename;
+    } catch {
+      // Fall back to the plain filename parameter.
+    }
+  }
+  const plain = disposition?.match(/(?:^|;)\s*filename\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]+))/i);
+  return (plain?.[1]?.replace(/\\(.)/g, "$1") ?? plain?.[2])?.trim() || "backup.zip";
+}
+
+async function downloadBackup(response: Response) {
+  if (!response.ok) throw new Error(`Backup request failed (${response.status}).`);
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = exportFilename(response.headers.get("Content-Disposition"));
+  link.hidden = true;
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
 
 export interface BackupSettingsProps {
   client?: BackupImportClient;
@@ -79,6 +112,9 @@ export function BackupSettings({
   pollInterval = 1000,
 }: BackupSettingsProps) {
   const queryClient = useQueryClient();
+  const backupExport = useMutation({
+    mutationFn: async () => downloadBackup(await (client.exportBackup ?? request)(exportUrl)),
+  });
   const inputId = useId();
   const [localJob, setLocalJob] = useState<{ id: string; fileName: string }>();
   const [confirm, setConfirm] = useState(false);
@@ -133,8 +169,12 @@ export function BackupSettings({
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader><CardTitle>Export backup</CardTitle><CardDescription>{exportDescription}</CardDescription></CardHeader>
-        <CardContent>
-          <a href={exportUrl} download className={buttonVariants()}><Download /> Export backup</a>
+        <CardContent className="space-y-2">
+          <Button disabled={backupExport.isPending} onClick={() => backupExport.mutate()}>
+            <Download /> Export backup
+          </Button>
+          {backupExport.isPending && <p role="status">Preparing backup…</p>}
+          {backupExport.error && <p role="alert" className="text-destructive">{backupExport.error.message}</p>}
         </CardContent>
       </Card>
 

@@ -211,8 +211,10 @@ export const Route = createFileRoute("/_authed/settings/backup")({
 });
 ```
 
-`BackupSettings` links directly to `exportUrl` (default
-`/api/backup/export`). It stages multipart `file` at `/api/backup/import`,
+`BackupSettings` fetches `exportUrl` (default `/api/backup/export`) and saves
+the ZIP with the server's `Content-Disposition` filename, or `backup.zip` if
+none is available. Override `client.exportBackup(url)` to supply a custom
+transport returning a `Response`. It stages multipart `file` at `/api/backup/import`,
 polls the resulting job, previews the available manifest, and requires
 confirmation before submitting the restore. The default client uses
 `GET /api/backup/import/:id` and `POST /api/backup/import/:id/apply`.
