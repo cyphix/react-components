@@ -79,9 +79,23 @@ export const WithSeconds: Story = {
   args: { defaultValue: '13:45:30', seconds: true },
   play: async ({ canvasElement }) => {
     const body = popup()
+    const colorSample = document.createElement('span')
+    colorSample.style.scrollbarColor = 'var(--muted-foreground) var(--border)'
+    document.body.append(colorSample)
+    const scrollbarColor = getComputedStyle(colorSample).scrollbarColor
+    colorSample.remove()
+
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Open time picker' }),
     )
+    for (const name of ['Hour', 'Minute', 'Second']) {
+      const column = await body.findByRole('group', { name })
+      const style = getComputedStyle(column)
+
+      await expect(column.scrollHeight).toBeGreaterThan(column.clientHeight)
+      await expect(style.scrollbarWidth).toBe('thin')
+      await expect(style.scrollbarColor).toBe(scrollbarColor)
+    }
     await userEvent.click(await body.findByRole('button', { name: 'Second 05' }))
     await expect(
       within(canvasElement).getByLabelText('Time'),

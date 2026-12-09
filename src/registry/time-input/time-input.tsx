@@ -355,7 +355,7 @@ function PickerColumn({
   return (
     <div
       aria-label={label}
-      className="flex max-h-52 w-12 flex-col gap-0.5 overflow-y-auto"
+      className="flex max-h-52 w-12 flex-col gap-0.5 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground scrollbar-track-border"
       onKeyDown={handleColumnKeyDown}
       role="group"
     >
