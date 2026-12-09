@@ -5,7 +5,7 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import { chatMessages } from '@/storybook/cyphix-fixtures'
 import { ChatPanel, type ChatPanelMessage } from './chat-panel'
-import { SidePanelInset, SidePanelProvider, SidePanelTab } from '@/registry/side-panel/side-panel'
+import { SidePanelInset, SidePanelProvider, SidePanelTab } from '@/registry/default/ui/side-panel'
 
 function Demo({ loading = false, disabled = false, title = 'Assistant', placeholder = 'Type a message…' }: { loading?: boolean; disabled?: boolean; title?: string; placeholder?: string }) {
   const [messages, setMessages] = useState<ChatPanelMessage[]>(chatMessages)

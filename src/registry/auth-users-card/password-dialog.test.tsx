@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PasswordDialog } from "./password-dialog";
+import { PasswordDialog } from "@/registry/default/ui/password-dialog";
 
 afterEach(cleanup);
 

@@ -11,7 +11,7 @@ import {
   SidePanelProvider,
   SidePanelTab,
   SidePanelTrigger,
-} from './side-panel'
+} from '@/registry/default/ui/side-panel'
 
 function Demo({
   label = 'Details',

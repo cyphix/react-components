@@ -2,7 +2,7 @@ import { AuthApiError, AuthClient, type AuthUser, authQueryKeys } from "@cyphix/
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireAdminBeforeLoad } from "./auth-admin-guard";
+import { requireAdminBeforeLoad } from "@/registry/default/lib/auth-admin-guard";
 
 const user: AuthUser = {
   id: 1, username: "alice", email: null, role: "user", disabled: false,

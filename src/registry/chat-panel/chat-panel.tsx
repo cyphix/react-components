@@ -10,7 +10,7 @@ import {
   SidePanelContent,
   SidePanelFooter,
   SidePanelHeader,
-} from "@/registry/side-panel/side-panel"
+} from "@/registry/default/ui/side-panel"
 import { cn } from "cn"
 
 type ChatPanelMessage = {

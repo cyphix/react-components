@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LoginForm } from "./auth-login-form";
+import { LoginForm } from "@/registry/default/ui/auth-login-form";
 
 afterEach(() => vi.unstubAllGlobals());
 

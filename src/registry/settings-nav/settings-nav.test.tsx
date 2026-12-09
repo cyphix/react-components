@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { User } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
-import { SettingsNav } from "./settings-nav";
+import { SettingsNav } from "@/registry/default/ui/settings-nav";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({

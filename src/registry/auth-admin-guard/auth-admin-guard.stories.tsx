@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { Button } from '@/components/ui/button'
-import { requireAdminBeforeLoad } from './auth-admin-guard'
+import { requireAdminBeforeLoad } from '@/registry/default/lib/auth-admin-guard'
 
 type Session = 'admin' | 'user' | 'guest'
 
