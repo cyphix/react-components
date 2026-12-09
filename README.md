@@ -216,20 +216,35 @@ export const Route = createFileRoute("/_authed/settings/backup")({
 `BackupSettings` fetches `exportUrl` (default `/api/backup/export`) and saves
 the ZIP with the server's `Content-Disposition` filename, or `backup.zip` if
 none is available. Override `client.exportBackup(url)` to supply a custom
-transport returning a `Response`. It stages multipart `file` at `/api/backup/import`,
+transport returning a `Response`. For large archives, set `streamExport` to
+use a native download link to `exportUrl` instead. This skips
+`client.exportBackup` and does not buffer a Blob in the app. Serve the URL
+with browser-accessible authentication and a `Content-Disposition: attachment`
+header to supply the filename. The browser handles download progress and errors.
+
+The block stages multipart `file` at `/api/backup/import`,
 polls the resulting job, previews the available manifest, and requires
 confirmation before submitting the restore. The default client uses
 `GET /api/backup/import/:id` and `POST /api/backup/import/:id/apply`.
 Use `createBackupImportClient(importUrl)` for another REST base path or pass a
 `client` with `stage(file)`, `get(id, signal)`, and `restore(id)` to adapt
 GraphQL or app-specific job endpoints to the exported `BackupJob` type.
+Set `showUploadProgress` to show a percentage during upload. The built-in
+REST client uses XMLHttpRequest for this opt-in; custom clients can report
+progress as 0–100 with the optional second argument to
+`stage(file, onProgress?)`. The upload status remains indeterminate if the
+transport cannot measure its length.
+
 Customize `exportDescription`, `importDescription`, and
 `restoreDescription` to explain what the app includes or replaces. Set
 `pollInterval` in milliseconds (default 1000). To resume a job after reload,
 persist its ID with `onJobChange` and pass it back as `jobId`; leave
-`jobId` undefined for local state. `onRestored` runs when a completed job is
-observed. App-specific job history, cancellation, and cache invalidation stay
-with the app.
+`jobId` undefined for local state. To also retain the original ZIP name,
+persist `{ id, fileName }` from `onJobStaged` (for example, in
+`sessionStorage`) and pass the fields back as `jobId` and `jobFilename`.
+The name is shown in the validated backup preview. `onRestored` runs when a
+completed job is observed. App-specific job history, cancellation, and cache
+invalidation stay with the app.
 
 #### Infinite sentinel
 
