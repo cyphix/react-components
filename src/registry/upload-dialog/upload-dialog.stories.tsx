@@ -91,3 +91,27 @@ export const PartialFailure: Story = {
     await waitFor(() => expect(args.onOpenChange).toHaveBeenCalledWith(false))
   },
 }
+
+export const ValidatesInitialFiles: Story = {
+  args: {
+    maxFiles: 1,
+    maxBytes: photo.size,
+    initialFiles: [
+      new File(['text'], 'notes.txt', { type: 'text/plain' }),
+      new File(['too many bytes'], 'large.png', { type: 'image/png' }),
+      photo,
+      icon,
+    ],
+    onUpload: fn<UploadDialogUpload>(async () => {}),
+  },
+  play: async ({ args }) => {
+    const dialog = within(await within(document.body).findByRole('dialog'))
+    const errors = dialog.getByRole('alert')
+    await expect(errors).toHaveTextContent('notes.txt: Unsupported file type.')
+    await expect(errors).toHaveTextContent('large.png: File is too large.')
+    await expect(errors).toHaveTextContent('icon.png: Too many files selected.')
+    await expect(dialog.getAllByRole('button', { name: /^Remove / })).toHaveLength(1)
+    await userEvent.click(dialog.getByRole('button', { name: 'Upload' }))
+    await expect(args.onUpload).toHaveBeenCalledWith([photo], expect.any(Function))
+  },
+}

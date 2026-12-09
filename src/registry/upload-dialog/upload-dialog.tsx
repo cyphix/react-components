@@ -43,7 +43,16 @@ export function UploadDialog({
   maxFiles,
   ...dropzoneProps
 }: UploadDialogProps) {
-  const dialog = useUploadDialog({ open, initialFiles, multiple, maxFiles, onOpenChange, onUpload })
+  const dialog = useUploadDialog({
+    open,
+    initialFiles,
+    accept: dropzoneProps.accept,
+    multiple,
+    maxFiles,
+    maxBytes: dropzoneProps.maxBytes,
+    onOpenChange,
+    onUpload,
+  })
   const uploading = dialog.progress !== undefined
 
   return (

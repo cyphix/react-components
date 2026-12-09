@@ -12,6 +12,10 @@
         {
           "path": "file-dropzone/file-dropzone.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "file-dropzone/file-dropzone-validation.ts",
+          "type": "registry:ui"
         }
       ]
     },

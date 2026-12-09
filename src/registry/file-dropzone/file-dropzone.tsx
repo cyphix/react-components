@@ -6,10 +6,9 @@ import { UploadIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-export type FileDropzoneRejection = {
-  file: File
-  reason: "invalid-type" | "too-large" | "too-many-files"
-}
+import { validateDropzoneFiles, type FileDropzoneRejection } from "./file-dropzone-validation"
+
+export type { FileDropzoneRejection } from "./file-dropzone-validation"
 
 export type FileDropzoneProps = {
   accept?: string
@@ -22,16 +21,6 @@ export type FileDropzoneProps = {
   className?: string
   onFilesSelected: (files: File[]) => void
   onFilesRejected?: (rejections: FileDropzoneRejection[]) => void
-}
-
-function acceptsFile(file: File, types: string[]) {
-  const name = file.name.toLowerCase()
-  const mime = file.type.toLowerCase()
-  return types.length === 0 || types.some((type) => {
-    if (type.startsWith(".")) return name.endsWith(type)
-    if (type.endsWith("/*")) return mime.startsWith(type.slice(0, -1))
-    return mime === type
-  })
 }
 
 export function FileDropzone({
@@ -53,17 +42,7 @@ export function FileDropzone({
 
   function selectFiles(files: FileList | null) {
     if (disabled || !files?.length) return
-    const types = (accept ?? "").toLowerCase().split(",").map((type) => type.trim()).filter(Boolean)
-    const limit = Math.min(multiple ? Infinity : 1, maxFiles ?? Infinity)
-    const selected: File[] = []
-    const rejected: FileDropzoneRejection[] = []
-
-    for (const file of Array.from(files)) {
-      if (!acceptsFile(file, types)) rejected.push({ file, reason: "invalid-type" })
-      else if (maxBytes !== undefined && file.size > maxBytes) rejected.push({ file, reason: "too-large" })
-      else if (selected.length >= limit) rejected.push({ file, reason: "too-many-files" })
-      else selected.push(file)
-    }
+    const { selected, rejected } = validateDropzoneFiles(files, { accept, multiple, maxFiles, maxBytes })
     if (selected.length) onFilesSelected(selected)
     if (rejected.length) onFilesRejected?.(rejected)
   }

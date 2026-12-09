@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import type { FileDropzoneRejection } from "@/registry/file-dropzone/file-dropzone"
+import { validateDropzoneFiles, type FileDropzoneRejection } from "@/registry/file-dropzone/file-dropzone-validation"
 
 export type UploadDialogProgress = {
   state: "uploading" | "processing"
@@ -32,23 +32,31 @@ const rejectionMessages: Record<FileDropzoneRejection["reason"], string> = {
 export function useUploadDialog({
   open,
   initialFiles,
+  accept,
   multiple,
   maxFiles,
+  maxBytes,
   onOpenChange,
   onUpload,
 }: {
   open: boolean
   initialFiles?: readonly File[] | null
+  accept?: string
   multiple: boolean
   maxFiles?: number
+  maxBytes?: number
   onOpenChange: (open: boolean) => void
   onUpload: UploadDialogUpload
 }) {
   const limit = Math.min(multiple ? Infinity : 1, maxFiles ?? Infinity)
-  const seed = () => (initialFiles ?? []).slice(0, limit).map((file, i) => ({ id: `initial-${i}`, file }))
+  function seed(): { queue: QueuedFile[]; rejections: FileDropzoneRejection[] } {
+    if (!open) return { queue: [], rejections: [] }
+    const { selected, rejected } = validateDropzoneFiles(initialFiles ?? [], { accept, multiple, maxFiles, maxBytes })
+    return { queue: selected.map((file, i) => ({ id: `initial-${i}`, file })), rejections: rejected }
+  }
+
   const [wasOpen, setWasOpen] = useState(open)
-  const [queue, setQueue] = useState<QueuedFile[]>(() => open ? seed() : [])
-  const [rejections, setRejections] = useState<FileDropzoneRejection[]>([])
+  const [{ queue, rejections }, setSelection] = useState(seed)
   const [fileErrors, setFileErrors] = useState<readonly UploadDialogFileError[]>([])
   const [batchError, setBatchError] = useState<string>()
   const [progress, setProgress] = useState<UploadDialogProgress>()
@@ -57,8 +65,7 @@ export function useUploadDialog({
 
   if (open !== wasOpen) {
     setWasOpen(open)
-    setQueue(open ? seed() : [])
-    setRejections([])
+    setSelection(seed())
     setFileErrors([])
     setBatchError(undefined)
     setProgress(undefined)
@@ -69,15 +76,21 @@ export function useUploadDialog({
   const remainingSlots = multiple ? Math.max(0, limit - queue.length) : limit
 
   function addFiles(files: File[]) {
-    setRejections([])
     const added = files.map((file) => ({ id: String(nextId.current++), file }))
-    setQueue((prev) => multiple ? [...prev, ...added].slice(0, limit) : added.slice(0, limit))
+    setSelection((prev) => ({
+      queue: (multiple ? [...prev.queue, ...added] : added).slice(0, limit),
+      rejections: [],
+    }))
     if (!multiple) setFileErrors([])
+  }
+
+  function rejectFiles(rejections: FileDropzoneRejection[]) {
+    setSelection((prev) => ({ ...prev, rejections }))
   }
 
   function removeFile(id: string) {
     const file = queue.find((item) => item.id === id)?.file
-    setQueue((prev) => prev.filter((item) => item.id !== id))
+    setSelection((prev) => ({ ...prev, queue: prev.queue.filter((item) => item.id !== id) }))
     if (queue.filter((item) => item.file === file).length <= 1) {
       setFileErrors((prev) => prev.filter((error) => error.file !== file))
     }
@@ -93,7 +106,7 @@ export function useUploadDialog({
     if (attempt.current || !files.length) return
     const current = Symbol()
     attempt.current = current
-    setRejections([])
+    rejectFiles([])
     setFileErrors([])
     setBatchError(undefined)
     setProgress({ state: "uploading" })
@@ -107,7 +120,7 @@ export function useUploadDialog({
       if (errors?.length) {
         setFileErrors(errors)
         const failed = new Set(errors.map(({ file }) => file))
-        setQueue((prev) => prev.filter(({ file }) => failed.has(file)))
+        setSelection((prev) => ({ ...prev, queue: prev.queue.filter(({ file }) => failed.has(file)) }))
       } else {
         succeeded = true
       }
@@ -130,7 +143,7 @@ export function useUploadDialog({
     remainingSlots,
     addFiles,
     removeFile,
-    rejectFiles: setRejections,
+    rejectFiles,
     changeOpen,
     upload,
     progress,
