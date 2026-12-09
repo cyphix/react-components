@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
-import { LayoutDashboard, Users } from "lucide-react";
+import { LayoutDashboard, Settings, Users } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { AppShell, type AppShellProps } from "./app-shell";
@@ -56,6 +56,7 @@ const meta = {
     defaultOpen: { control: "boolean" },
     logo: { control: false },
     groups: { control: false },
+    footerItems: { control: false },
     sidebar: { control: false },
     sidebarFooter: { control: false },
     header: { control: false },
@@ -105,5 +106,28 @@ export const MobileNavigation: Story = {
     await userEvent.click(within(sheet).getByRole("link", { name: "Users" }));
     await waitFor(() => expect(sheet).not.toBeInTheDocument());
     await expect(await canvas.findByRole("heading", { name: "Users" })).toBeVisible();
+  },
+};
+
+export const FooterNavigation: Story = {
+  args: {
+    defaultOpen: false,
+    footerItems: [{ to: "/profile", label: "Settings", icon: Settings }],
+    sidebarFooter: <p className="px-2 text-xs text-muted-foreground">v1.2.3</p>,
+  },
+  render: (args) => <RoutedShell args={args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Dashboard overview" })).toBeVisible();
+    const sidebar = canvasElement.querySelector('[data-sidebar="sidebar"]')!;
+    await expect(sidebar.closest("[data-state]")).toHaveAttribute("data-state", "collapsed");
+    for (const label of canvasElement.querySelectorAll('[data-slot="sidebar-group-label"]')) {
+      await expect(getComputedStyle(label).pointerEvents).toBe("none");
+    }
+    await expect(canvas.getByText("v1.2.3")).not.toBeVisible();
+    const settings = canvas.getByRole("link", { name: "Settings" });
+    await expect(settings.closest('[data-slot="sidebar-footer"]')).not.toBeNull();
+    await userEvent.click(settings);
+    await expect(await canvas.findByRole("heading", { name: "Profile settings" })).toBeVisible();
+    await expect(settings).toHaveAttribute("aria-current", "page");
   },
 };

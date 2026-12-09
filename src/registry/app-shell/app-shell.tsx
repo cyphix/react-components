@@ -24,6 +24,7 @@ export interface AppShellProps {
   homeTo?: string;
   logo?: ReactNode;
   groups?: { label: string; items: AppShellNavItem[] }[];
+  footerItems?: AppShellNavItem[];
   sidebar?: ReactNode;
   sidebarFooter?: ReactNode;
   header?: ReactNode;
@@ -46,7 +47,7 @@ export function AppShell({ defaultOpen, ...props }: AppShellProps) {
 }
 
 function AppShellContent({
-  appName, homeTo = "/", logo, groups = [], sidebar, sidebarFooter, header,
+  appName, homeTo = "/", logo, groups = [], footerItems = [], sidebar, sidebarFooter, header,
   headerActions, account, children,
 }: Omit<AppShellProps, "defaultOpen">) {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -75,27 +76,18 @@ function AppShellContent({
           <SidebarContent>
             {groups.filter((group) => group.items.length > 0).map((group) => (
               <SidebarGroup key={group.label}>
-                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">{group.label}</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map(({ to, label, icon: Icon, exact }) => (
-                      <SidebarMenuItem key={to}>
-                        <SidebarMenuButton
-                          tooltip={label}
-                          render={<Link to={to} activeOptions={{ exact: exact ?? to === "/" }} onClick={closeMobileSidebar} />}
-                          className="data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
-                        >
-                          {Icon && <Icon />}<span>{label}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
+                  <NavMenu items={group.items} onNavigate={closeMobileSidebar} />
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
           </SidebarContent>
-          {sidebarFooter != null && (
-            <SidebarFooter className="group-data-[collapsible=icon]:hidden">{sidebarFooter}</SidebarFooter>
+          {(footerItems.length > 0 || sidebarFooter != null) && (
+            <SidebarFooter>
+              {footerItems.length > 0 && <NavMenu items={footerItems} onNavigate={closeMobileSidebar} />}
+              {sidebarFooter != null && <div className="group-data-[collapsible=icon]:hidden">{sidebarFooter}</div>}
+            </SidebarFooter>
           )}
           <SidebarRail />
         </Sidebar>
@@ -139,5 +131,25 @@ function AppShellContent({
         <div className="flex-1">{children}</div>
       </SidebarInset>
     </>
+  );
+}
+
+function NavMenu({
+  items, onNavigate,
+}: { items: AppShellNavItem[]; onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+  return (
+    <SidebarMenu>
+      {items.map(({ to, label, icon: Icon, exact }) => (
+        <SidebarMenuItem key={to}>
+          <SidebarMenuButton
+            tooltip={label}
+            render={<Link to={to} activeOptions={{ exact: exact ?? to === "/" }} onClick={onNavigate} />}
+            className="data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+          >
+            {Icon && <Icon />}<span>{label}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
   );
 }
