@@ -182,6 +182,7 @@ function CollectionViewPagination({
   pageCount,
   pageSizeOption,
   pageSizeOptions,
+  getPageHref,
   onPageChange,
   onPageSizeOptionChange,
 }: {
@@ -189,10 +190,33 @@ function CollectionViewPagination({
   pageCount: number
   pageSizeOption: string
   pageSizeOptions: CollectionViewPageSizeOption[]
+  getPageHref?: (page: number) => string
   onPageChange: (pageIndex: number) => void
   onPageSizeOptionChange: (option: string) => void
 }) {
   const items = getPageItems(pageIndex, pageCount)
+  const hasPrevious = pageIndex > 0
+  const hasNext = pageIndex < pageCount - 1
+
+  function pageLink(targetIndex: number, enabled = true) {
+    return {
+      href: getPageHref
+        ? enabled ? getPageHref(targetIndex + 1) : undefined
+        : "#",
+      onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+        if (
+          getPageHref &&
+          enabled &&
+          (event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        ) {
+          return
+        }
+        event.preventDefault()
+        if (enabled) onPageChange(targetIndex)
+      },
+    }
+  }
 
   return (
     <div
@@ -228,15 +252,11 @@ function CollectionViewPagination({
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
-              href="#"
+              {...pageLink(pageIndex - 1, hasPrevious)}
               aria-disabled={pageIndex === 0}
               className={cn(
                 pageIndex === 0 && "pointer-events-none opacity-50"
               )}
-              onClick={(event) => {
-                event.preventDefault()
-                if (pageIndex > 0) onPageChange(pageIndex - 1)
-              }}
             />
           </PaginationItem>
           {items.map((item, index) =>
@@ -247,12 +267,8 @@ function CollectionViewPagination({
             ) : (
               <PaginationItem key={item}>
                 <PaginationLink
-                  href="#"
+                  {...pageLink(item - 1)}
                   isActive={item === pageIndex + 1}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    onPageChange(item - 1)
-                  }}
                 >
                   {item}
                 </PaginationLink>
@@ -261,15 +277,11 @@ function CollectionViewPagination({
           )}
           <PaginationItem>
             <PaginationNext
-              href="#"
+              {...pageLink(pageIndex + 1, hasNext)}
               aria-disabled={pageIndex >= pageCount - 1}
               className={cn(
                 pageIndex >= pageCount - 1 && "pointer-events-none opacity-50"
               )}
-              onClick={(event) => {
-                event.preventDefault()
-                if (pageIndex < pageCount - 1) onPageChange(pageIndex + 1)
-              }}
             />
           </PaginationItem>
         </PaginationContent>
@@ -299,6 +311,7 @@ function CollectionView<TData extends RowData, TValue>({
   pageCount: totalPageCount,
   pageIndex: controlledPageIndex,
   pageSize: controlledPageSize,
+  getPageHref,
   onPageIndexChange,
   onPageSizeChange,
   manualSorting = false,
@@ -344,6 +357,8 @@ function CollectionView<TData extends RowData, TValue>({
   pageCount?: number
   pageIndex?: number
   pageSize?: number
+  /** Optional destination for each pagination link, given a 1-based page number. */
+  getPageHref?: (page: number) => string
   onPageIndexChange?: (pageIndex: number) => void
   onPageSizeChange?: (pageSize: number) => void
   /** Server-driven sorting. */
@@ -642,6 +657,7 @@ function CollectionView<TData extends RowData, TValue>({
           pageCount={pageCount}
           pageSizeOption={pageSizeOption}
           pageSizeOptions={paginationPageSizeOptions}
+          getPageHref={getPageHref}
           onPageChange={handlePageIndexChange}
           onPageSizeOptionChange={handlePageSizeOptionChange}
         />
@@ -744,6 +760,7 @@ function CollectionView<TData extends RowData, TValue>({
           pageCount={pageCount}
           pageSizeOption={pageSizeOption}
           pageSizeOptions={paginationPageSizeOptions}
+          getPageHref={getPageHref}
           onPageChange={handlePageIndexChange}
           onPageSizeOptionChange={handlePageSizeOptionChange}
         />

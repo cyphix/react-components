@@ -187,6 +187,7 @@ describe('CollectionView', () => {
     // Custom options applied — page size defaults to the first option (5).
     expect(screen.getAllByRole('row')).toHaveLength(6) // header + 5 rows
     expect(screen.getByText('Page 1 of 6')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('href', '#')
 
     await user.click(screen.getByRole('button', { name: '2' }))
     expect(screen.getByText('Page 2 of 6')).toBeInTheDocument()
@@ -197,6 +198,35 @@ describe('CollectionView', () => {
     await user.click(await screen.findByRole('option', { name: '12' }))
     expect(screen.getAllByRole('row')).toHaveLength(13)
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument()
+  })
+
+  it('leaves modified and middle clicks to the browser when links have destinations', () => {
+    const onPageIndexChange = vi.fn()
+    render(
+      <CollectionView
+        data={items.slice(10, 20)}
+        columns={columns}
+        renderCard={renderCard}
+        manualPagination
+        pageIndex={1}
+        pageCount={3}
+        getPageHref={(page) => `#page-${page}`}
+        onPageIndexChange={onPageIndexChange}
+      />,
+    )
+
+    const previous = screen.getByRole('button', { name: 'Go to previous page' })
+    const next = screen.getByRole('button', { name: 'Go to next page' })
+    const third = screen.getByRole('button', { name: '3' })
+    expect(fireEvent.click(previous, { ctrlKey: true })).toBe(true)
+    expect(fireEvent.click(next, { metaKey: true })).toBe(true)
+    expect(fireEvent.click(third, { shiftKey: true })).toBe(true)
+    expect(fireEvent.click(third, { altKey: true })).toBe(true)
+    expect(fireEvent(third, new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true }))).toBe(true)
+    expect(onPageIndexChange).not.toHaveBeenCalled()
+
+    expect(fireEvent.click(third)).toBe(false)
+    expect(onPageIndexChange).toHaveBeenCalledExactlyOnceWith(2)
   })
 
   it('displays "All" and shows every row when selected', async () => {
