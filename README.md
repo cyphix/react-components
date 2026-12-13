@@ -28,7 +28,7 @@ Pin a branch, tag, or commit with `#ref`:
 pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 ```
 
-### Published components
+### Published items
 
 | Name | Description |
 | --- | --- |
@@ -171,14 +171,30 @@ const visualThemes = [
 
 When more visual themes are published, install their `registry:theme` items and
 add one `{ value, label }` entry for each. The color mode (`light`, `dark`, or
-`system`) and visual theme remain independent choices in `ThemeToggle`.
+`system`) and visual theme remain independent choices in `ThemeToggle`; the
+visual-theme section appears once at least two themes are selectable.
 Existing apps that used a Zustand JSON record should choose a new storage key
 or migrate that preference when integrating.
 
-The provider applies the class before React's first paint and doesn't render
-a script. To apply it before the app bundle loads, use a script in your HTML
-`<head>` with the same storage key and default as your provider. For example,
-with `storageKey="my-app-color-mode"` and the system default:
+When replacing existing app-specific visual tokens, remove the old unscoped
+`:root` and `.dark` token blocks after installing the registry theme. Otherwise
+they remain as base values and any token not overridden by a scoped visual theme
+can leak into that theme. When authoring additional themes, only the default
+theme should include the `:root:not([data-theme])` fallback selector; other
+themes should use explicit `[data-theme="..."]` selectors so installation order
+does not change the default theme. Keep `cssVars.theme` mappings identical
+across selectable themes and put the actual values in scoped `css` rules;
+`@theme` mappings are shared build-time configuration rather than runtime
+theme state. Themes that change typography should define `--cyphix-font-sans`
+in their scoped rules so `font-sans` and `font-heading` remain runtime-dynamic.
+
+The provider applies the root class and `data-theme` attribute before React's
+first paint and doesn't render a script. To apply them before the app bundle
+loads, use a script in your HTML `<head>` with the same storage key, color-mode
+default, visual-theme values, and visual-theme default as your provider. For
+example, with `storageKey="my-app-color-mode"` and the system color-mode
+default. If you pass `visualThemeStorageKey` to the provider, read that key
+instead of the derived `-visual-theme` key:
 
 ```html
 <script>
@@ -191,11 +207,13 @@ with `storageKey="my-app-color-mode"` and the system default:
   }
   document.documentElement.classList.add(theme);
   document.documentElement.style.colorScheme = theme;
+  const visualThemeValues = ["cyphix-neutral-theme"];
   let visualTheme;
   try {
     visualTheme = localStorage.getItem("my-app-color-mode-visual-theme");
   } catch {}
-  if (visualTheme) document.documentElement.dataset.theme = visualTheme;
+  if (!visualThemeValues.includes(visualTheme)) visualTheme = visualThemeValues[0];
+  document.documentElement.dataset.theme = visualTheme;
 </script>
 ```
 

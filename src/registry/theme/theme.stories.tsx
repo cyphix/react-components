@@ -19,7 +19,7 @@ const meta = {
         { value: "storybook-alt-theme", label: "Alt" },
       ]}
     >
-      <div className="flex items-center gap-3 rounded-md bg-card p-4 text-card-foreground">
+      <div className="theme-story flex items-center gap-3 rounded-md bg-card p-4 text-card-foreground">
         <Story />
         <span>Choose a color mode and visual theme.</span>
       </div>

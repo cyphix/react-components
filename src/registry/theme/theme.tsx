@@ -223,7 +223,7 @@ export function ThemeToggle({ label = "Theme" }: { label?: string }) {
   } = useTheme();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const showColorModes = !forcedTheme;
-  const showVisualThemes = !forcedVisualTheme && visualThemes.length > 0;
+  const showVisualThemes = !forcedVisualTheme && visualThemes.length > 1;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} disabled={!mounted || (!showColorModes && !showVisualThemes)} />}>
