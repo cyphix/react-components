@@ -1,4 +1,5 @@
-import { AuthClient, AuthClientContext, type AuthUser } from "@cyphix/auth-react";
+import { AuthClient, type AuthUser } from "@/registry/default/lib/auth-client";
+import { AuthClientContext } from "@/registry/default/lib/auth-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

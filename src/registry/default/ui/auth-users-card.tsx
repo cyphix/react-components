@@ -1,10 +1,5 @@
-import {
-  type AuthUser,
-  useAdminDeleteUser,
-  useAdminUpdateUser,
-  useAdminUsers,
-  useMe,
-} from "@cyphix/auth-react";
+import type { AuthUser } from "@/registry/default/lib/auth-client";
+import { useAdminDeleteUser, useAdminUpdateUser, useAdminUsers, useMe } from "@/registry/default/lib/auth-hooks";
 import {
   Fingerprint,
   KeyRound,

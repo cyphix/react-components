@@ -1,4 +1,5 @@
-import { type AuthUser, useUpdateProfile } from "@cyphix/auth-react";
+import type { AuthUser } from "@/registry/default/lib/auth-client";
+import { useUpdateProfile } from "@/registry/default/lib/auth-hooks";
 import { useForm } from "@tanstack/react-form";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";

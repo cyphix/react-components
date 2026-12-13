@@ -1,4 +1,4 @@
-import { useAdminCreateUser } from "@cyphix/auth-react";
+import { useAdminCreateUser } from "@/registry/default/lib/auth-hooks";
 import { useForm } from "@tanstack/react-form";
 import { useEffect, useId } from "react";
 import { toast } from "sonner";

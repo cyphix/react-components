@@ -1,4 +1,4 @@
-import type { AuthUser } from '@cyphix/auth-react'
+import type { AuthUser } from '@/registry/default/lib/auth-client'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'

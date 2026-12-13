@@ -1,4 +1,5 @@
-import { type AuthUser, authQueryKeys } from "@cyphix/auth-react";
+import type { AuthUser } from "@/registry/default/lib/auth-client";
+import { authQueryKeys } from "@/registry/default/lib/auth-hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function avatarUrl(

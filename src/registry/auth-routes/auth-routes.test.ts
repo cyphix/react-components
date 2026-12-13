@@ -1,4 +1,4 @@
-import { AuthClient, type AuthUser } from "@cyphix/auth-react";
+import { AuthClient, type AuthUser } from "@/registry/default/lib/auth-client";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { createAuthRouteGuards, createLoginRouteOptions } from "./auth-routes";

@@ -19,9 +19,9 @@
       "name": "auth-settings",
       "type": "registry:block",
       "title": "Auth Settings",
-      "description": "Settings layout and shared account sections. Requires the app's @cyphix/auth-react.",
+      "description": "Settings layout and shared account sections.",
       "dependencies": ["react","lucide-react"],
-      "registryDependencies": ["cyphix/react-components/settings-layout","cyphix/react-components/settings-nav","cyphix/react-components/auth-profile-card","cyphix/react-components/auth-passkeys-card","cyphix/react-components/auth-users-card"],
+      "registryDependencies": ["cyphix/react-components/auth-hooks","cyphix/react-components/settings-layout","cyphix/react-components/settings-nav","cyphix/react-components/auth-profile-card","cyphix/react-components/auth-passkeys-card","cyphix/react-components/auth-users-card"],
       "files": [
         {
           "path": "auth-settings/auth-settings.tsx",
@@ -33,9 +33,9 @@
       "name": "auth-routes",
       "type": "registry:block",
       "title": "Auth Routes",
-      "description": "TanStack Router guards and login page. Requires the app's @cyphix/auth-react.",
+      "description": "TanStack Router guards and login page.",
       "dependencies": ["react","@tanstack/react-router"],
-      "registryDependencies": ["cyphix/react-components/auth-admin-guard","cyphix/react-components/auth-login-form"],
+      "registryDependencies": ["cyphix/react-components/auth-client","cyphix/react-components/auth-guards","cyphix/react-components/auth-admin-guard","cyphix/react-components/auth-login-form"],
       "files": [
         {
           "path": "auth-routes/auth-routes.tsx",
@@ -501,15 +501,71 @@
       ]
     },
     {
-      "name": "auth-admin-guard",
+      "name": "auth-client",
       "type": "registry:lib",
-      "title": "Auth Admin Guard",
-      "description": "Requires @cyphix/auth-react installed by the app (file:../pkg/goauth/web/auth-react; not published on npm). Shared auth admin guard.",
+      "title": "Auth Client",
+      "description": "Framework-agnostic typed client for the goauth REST API, with a pluggable WebAuthn adapter (native by default, @simplewebauthn/browser optional).",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "default/lib/auth-client.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "auth-hooks",
+      "type": "registry:lib",
+      "title": "Auth Hooks",
+      "description": "TanStack Query hooks, query keys and AuthClientContext for the goauth client.",
+      "dependencies": [
+        "react",
+        "@tanstack/react-query"
+      ],
+      "registryDependencies": [
+        "cyphix/react-components/auth-client"
+      ],
+      "files": [
+        {
+          "path": "default/lib/auth-hooks.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "auth-guards",
+      "type": "registry:lib",
+      "title": "Auth Guards",
+      "description": "TanStack Router beforeLoad guards for authenticated and guest-only routes (dev auto-login and required-OIDC aware).",
       "dependencies": [
         "@tanstack/react-query",
         "@tanstack/react-router"
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "cyphix/react-components/auth-client",
+        "cyphix/react-components/auth-hooks"
+      ],
+      "files": [
+        {
+          "path": "default/lib/auth-guards.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "auth-admin-guard",
+      "type": "registry:lib",
+      "title": "Auth Admin Guard",
+      "description": "Shared auth admin guard.",
+      "dependencies": [
+        "@tanstack/react-query",
+        "@tanstack/react-router"
+      ],
+      "registryDependencies": [
+        "cyphix/react-components/auth-client",
+        "cyphix/react-components/auth-hooks"
+      ],
       "files": [
         {
           "path": "default/lib/auth-admin-guard.ts",
@@ -521,7 +577,7 @@
       "name": "auth-login-form",
       "type": "registry:ui",
       "title": "Auth Login Form",
-      "description": "Requires @cyphix/auth-react installed by the app (file:../pkg/goauth/web/auth-react; not published on npm). Shared auth login form.",
+      "description": "Shared auth login form (password, passkey and OIDC sign-in).",
       "dependencies": [
         "cn",
         "lucide-react",
@@ -530,6 +586,8 @@
         "@tanstack/react-form"
       ],
       "registryDependencies": [
+        "cyphix/react-components/auth-client",
+        "cyphix/react-components/auth-hooks",
         "alert",
         "button",
         "card",
@@ -547,7 +605,7 @@
       "name": "auth-profile-card",
       "type": "registry:ui",
       "title": "Auth Profile Card",
-      "description": "Requires @cyphix/auth-react installed by the app (file:../pkg/goauth/web/auth-react; not published on npm). Shared auth profile card.",
+      "description": "Shared auth profile card.",
       "dependencies": [
         "lucide-react",
         "react",
@@ -557,6 +615,8 @@
         "@tanstack/react-query"
       ],
       "registryDependencies": [
+        "cyphix/react-components/auth-client",
+        "cyphix/react-components/auth-hooks",
         "alert",
         "avatar",
         "button",
@@ -579,7 +639,7 @@
       "name": "auth-passkeys-card",
       "type": "registry:ui",
       "title": "Auth Passkeys Card",
-      "description": "Requires @cyphix/auth-react installed by the app (file:../pkg/goauth/web/auth-react; not published on npm). Shared auth passkeys card.",
+      "description": "Shared auth passkeys card.",
       "dependencies": [
         "lucide-react",
         "react",
@@ -588,6 +648,8 @@
         "@tanstack/react-form"
       ],
       "registryDependencies": [
+        "cyphix/react-components/auth-client",
+        "cyphix/react-components/auth-hooks",
         "button",
         "card",
         "dialog",
@@ -607,7 +669,7 @@
       "name": "auth-users-card",
       "type": "registry:ui",
       "title": "Auth Users Card",
-      "description": "Requires @cyphix/auth-react installed by the app (file:../pkg/goauth/web/auth-react; not published on npm). Shared auth users card.",
+      "description": "Shared auth users card.",
       "dependencies": [
         "lucide-react",
         "react",
@@ -617,6 +679,8 @@
         "@tanstack/react-query"
       ],
       "registryDependencies": [
+        "cyphix/react-components/auth-client",
+        "cyphix/react-components/auth-hooks",
         "avatar",
         "badge",
         "button",

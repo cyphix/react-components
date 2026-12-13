@@ -1,4 +1,5 @@
-import { type AuthUser, useAdminUpdateUser } from "@cyphix/auth-react";
+import type { AuthUser } from "@/registry/default/lib/auth-client";
+import { useAdminUpdateUser } from "@/registry/default/lib/auth-hooks";
 import { useForm } from "@tanstack/react-form";
 import { useEffect, useId } from "react";
 import { toast } from "sonner";

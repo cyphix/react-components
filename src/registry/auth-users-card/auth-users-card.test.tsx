@@ -1,4 +1,4 @@
-import type { AuthUser } from "@cyphix/auth-react";
+import type { AuthUser } from "@/registry/default/lib/auth-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -35,11 +35,10 @@ let usersResult: { data?: AuthUser[]; isLoading: boolean; error?: Error } = {
   isLoading: false,
 };
 
-vi.mock("@cyphix/auth-react", async () => {
-  const actual =
-    await vi.importActual<typeof import("@cyphix/auth-react")>(
-      "@cyphix/auth-react",
-    );
+vi.mock("@/registry/default/lib/auth-hooks", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/registry/default/lib/auth-hooks")
+  >("@/registry/default/lib/auth-hooks");
   return {
     ...actual,
     useMe: () => ({ data: admin }),

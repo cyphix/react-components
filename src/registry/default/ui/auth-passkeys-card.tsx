@@ -1,9 +1,5 @@
-import {
-  type Passkey,
-  useDeletePasskey,
-  usePasskeyRegister,
-  usePasskeys,
-} from "@cyphix/auth-react";
+import type { Passkey } from "@/registry/default/lib/auth-client";
+import { useDeletePasskey, usePasskeyRegister, usePasskeys } from "@/registry/default/lib/auth-hooks";
 import { useForm } from "@tanstack/react-form";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";

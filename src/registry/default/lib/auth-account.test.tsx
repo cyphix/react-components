@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { authQueryKeys } from "@cyphix/auth-react";
+import { authQueryKeys } from "@/registry/default/lib/auth-hooks";
 import {
   adminAvatarUrl,
   avatarUrl,

@@ -1,9 +1,5 @@
-import {
-  type AuthClient,
-  type AuthUser,
-  requireAuthBeforeLoad,
-  requireGuestBeforeLoad,
-} from "@cyphix/auth-react";
+import type { AuthClient, AuthUser } from "@/registry/default/lib/auth-client";
+import { requireAuthBeforeLoad, requireGuestBeforeLoad } from "@/registry/default/lib/auth-guards";
 import { redirect, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { requireAdminBeforeLoad } from "@/registry/default/lib/auth-admin-guard";

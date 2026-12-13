@@ -1,10 +1,5 @@
-import {
-  type AuthUser,
-  useAuthClient,
-  useAuthConfig,
-  useLogin,
-  usePasskeyLogin,
-} from "@cyphix/auth-react";
+import type { AuthUser } from "@/registry/default/lib/auth-client";
+import { useAuthClient, useAuthConfig, useLogin, usePasskeyLogin } from "@/registry/default/lib/auth-hooks";
 import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import { KeyRound } from "lucide-react";

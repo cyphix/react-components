@@ -1,4 +1,4 @@
-import { AuthClient } from '@cyphix/auth-react'
+import { AuthClient } from '@/registry/default/lib/auth-client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { makeServer } from './server'
 

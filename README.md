@@ -224,8 +224,9 @@ your HTML bootstrap. Read the same visual-theme key and values as the provider
 
 #### Auth settings and routes
 
-Both blocks use the consumer's existing `@cyphix/auth-react` installation and
-expect the app's TanStack Router and Query providers. File routes and the
+Both blocks build on the `auth-client`, `auth-hooks` and `auth-guards` lib
+items (installed with them) and expect the app's TanStack Router and Query
+providers. File routes and the
 generated route tree stay in the app.
 
 `AuthSettings` wraps the settings outlet and filters admin links using the
