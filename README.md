@@ -313,7 +313,11 @@ persist its ID with `onJobChange` and pass it back as `jobId`; leave
 `jobId` undefined for local state. To also retain the original ZIP name,
 persist `{ id, fileName }` from `onJobStaged` (for example, in
 `sessionStorage`) and pass the fields back as `jobId` and `jobFilename`.
-The name is shown in the validated backup preview. `onRestored` runs when a
+The name is shown in the validated backup preview. Use `onJobDiscarded(id)`
+to remove both persisted values when the user starts a replacement upload
+after the job lookup returned HTTP 404 or 410. Custom clients can signal
+this by rejecting `get` with an error carrying the numeric `status`.
+`onRestored` runs when a
 completed job is observed. App-specific job history, cancellation, and cache
 invalidation stay with the app.
 

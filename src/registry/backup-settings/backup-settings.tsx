@@ -42,7 +42,10 @@ async function request(path: string, init?: RequestInit) {
 }
 
 function backupRequestError(status: number, body: { message?: unknown } | null) {
-  return new Error(typeof body?.message === "string" ? body.message : `Backup request failed (${status}).`);
+  return Object.assign(
+    new Error(typeof body?.message === "string" ? body.message : `Backup request failed (${status}).`),
+    { status },
+  );
 }
 
 function stageWithProgress(
@@ -131,6 +134,7 @@ export interface BackupSettingsProps {
   jobFilename?: string | null;
   onJobChange?: (id: string) => void;
   onJobStaged?: (job: { id: string; fileName: string }) => void;
+  onJobDiscarded?: (id: string) => void;
   onRestored?: (job: BackupJob) => void;
   pollInterval?: number;
 }
@@ -147,6 +151,7 @@ export function BackupSettings({
   jobFilename,
   onJobChange,
   onJobStaged,
+  onJobDiscarded,
   onRestored,
   pollInterval = 1000,
 }: BackupSettingsProps) {
@@ -156,10 +161,12 @@ export function BackupSettings({
   });
   const inputId = useId();
   const [localJob, setLocalJob] = useState<{ id: string; fileName: string }>();
+  const [discardedId, setDiscardedId] = useState<string>();
   const [uploadProgress, setUploadProgress] = useState<number>();
   const [confirm, setConfirm] = useState(false);
   const [reported, setReported] = useState<string>();
-  const id = jobId === undefined ? localJob?.id : jobId;
+  const selectedId = jobId === undefined ? localJob?.id : jobId;
+  const id = selectedId === discardedId ? undefined : selectedId;
   const fileName = localJob && localJob.id === id ? localJob.fileName : jobFilename;
   const key = ["backup-settings", inputId, id];
   const job = useQuery({
@@ -190,6 +197,7 @@ export function BackupSettings({
       : client.stage(file),
     onSuccess: ({ id }, file) => {
       const staged = { id, fileName: file.name };
+      setDiscardedId(undefined);
       setLocalJob(staged);
       onJobChange?.(id);
       onJobStaged?.(staged);
@@ -201,13 +209,21 @@ export function BackupSettings({
     defaultValues: { archive: null as File | null },
     onSubmit: async ({ value }) => {
       if (!value.archive || busy) return;
+      const lookupError = job.error;
+      if (id && lookupError && "status" in lookupError &&
+          (lookupError.status === 404 || lookupError.status === 410)) {
+        setDiscardedId(id);
+        if (localJob?.id === id) setLocalJob(undefined);
+        onJobDiscarded?.(id);
+      }
       restore.reset();
       setUploadProgress(undefined);
       await upload.mutateAsync(value.archive).catch(() => undefined);
     },
   });
-  const error = upload.error?.message ?? job.error?.message ??
-    (current?.status === "failed" ? current.error || "The backup could not be restored." : undefined);
+  const error = upload.error?.message ?? (upload.isPending ? undefined :
+    job.error?.message ??
+    (current?.status === "failed" ? current.error || "The backup could not be restored." : undefined));
   const counts = Object.entries(current?.manifest?.counts ?? {}).filter(([, count]) => count > 0);
   const missingMedia = current?.manifest?.missing_media?.length ?? 0;
   const createdAt = Date.parse(current?.manifest?.created_at ?? "");
