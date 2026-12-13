@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { ThemeProvider, ThemeToggle } from "./theme";
+import "./theme.stories.css";
 
 const meta = {
   title: "Cyphix/Theme",
