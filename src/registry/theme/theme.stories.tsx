@@ -7,7 +7,19 @@ const meta = {
   title: "Cyphix/Theme",
   component: ThemeToggle,
   tags: ["autodocs"],
-  parameters: { themeControlsPage: true },
+  parameters: {
+    themeControlsPage: true,
+    docs: {
+      description: {
+        component:
+          "The toggle controls color mode and optional visual themes. In a Vite app, add " +
+          "`themeInitPlugin({ storageKey: 'my-app-color-mode' })` from the installed " +
+          "`theme-init` file to your Vite plugins. Use the same color-mode options in " +
+          "`ThemeProvider`. Vite injects color-mode initialization before first paint; " +
+          "the provider does not render a script.",
+      },
+    },
+  },
   args: { label: "Theme" },
   argTypes: { label: { control: "text" } },
   decorators: [(Story) => (

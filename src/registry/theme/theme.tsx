@@ -5,23 +5,19 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { type ColorModeOptions, createColorMode, type Theme } from "./theme-color-mode";
 
-export type Theme = "light" | "dark" | "system";
+export type { Theme } from "./theme-color-mode";
 
 export interface VisualThemeOption {
   value: string;
   label: string;
 }
 
-export interface ThemeProviderProps {
+export interface ThemeProviderProps extends ColorModeOptions {
   children?: ReactNode;
-  defaultTheme?: Theme;
-  forcedTheme?: Exclude<Theme, "system">;
   keyboardShortcut?: boolean;
-  storageKey?: string;
-  enableColorScheme?: boolean;
   disableTransitionOnChange?: boolean;
-  value?: Record<string, string>;
   nonce?: string;
   visualThemes?: readonly VisualThemeOption[];
   defaultVisualTheme?: string;
@@ -49,9 +45,7 @@ const options = [
 
 const noVisualThemes: readonly VisualThemeOption[] = [];
 
-function isTheme(value: string | null | undefined): value is Theme {
-  return options.some((option) => option.value === value);
-}
+const defaultColorMode = createColorMode();
 
 export function useTheme() {
   return useContext(ThemeContext);
@@ -63,25 +57,14 @@ const ThemeContext = createContext<ThemeContextValue>({
   setVisualTheme: () => {},
 });
 
-const systemQuery = "(prefers-color-scheme: dark)";
-
 function subscribeToSystemTheme(onChange: () => void) {
-  const media = window.matchMedia(systemQuery);
+  const media = window.matchMedia(defaultColorMode.systemQuery);
   media.addEventListener("change", onChange);
   return () => media.removeEventListener("change", onChange);
 }
 
 function getSystemTheme() {
-  return window.matchMedia(systemQuery).matches ? "dark" : "light";
-}
-
-function getStoredTheme(storageKey: string) {
-  try {
-    const stored = window.localStorage.getItem(storageKey);
-    if (isTheme(stored)) return stored;
-  } catch {
-    return undefined;
-  }
+  return defaultColorMode.system();
 }
 
 function getStoredVisualTheme(storageKey: string) {
@@ -114,15 +97,15 @@ function ThemeShortcut() {
 }
 
 export function ThemeProvider({
-  children, keyboardShortcut = false, defaultTheme = "system", forcedTheme,
-  storageKey = "theme", enableColorScheme = true, disableTransitionOnChange = true, value, nonce,
+  children, keyboardShortcut = false, defaultTheme, forcedTheme,
+  storageKey, enableColorScheme, disableTransitionOnChange = true, value, nonce,
   visualThemes = noVisualThemes, defaultVisualTheme, forcedVisualTheme, visualThemeStorageKey,
 }: ThemeProviderProps) {
-  const [theme, updateTheme] = useState(() => getStoredTheme(storageKey) ?? defaultTheme);
+  const colorMode = createColorMode({ storageKey, defaultTheme, forcedTheme, enableColorScheme, value });
+  const [theme, updateTheme] = useState(() => colorMode.read());
   const systemTheme = useSyncExternalStore(subscribeToSystemTheme, getSystemTheme, () => undefined);
-  const resolvedTheme = theme === "system" ? systemTheme : theme;
-  const appliedTheme = forcedTheme ?? resolvedTheme;
-  const resolvedVisualThemeStorageKey = visualThemeStorageKey ?? `${storageKey}-visual-theme`;
+  const resolvedTheme = colorMode.resolve(theme, systemTheme);
+  const resolvedVisualThemeStorageKey = visualThemeStorageKey ?? `${colorMode.storageKey}-visual-theme`;
   const fallbackVisualTheme = defaultVisualTheme ?? visualThemes[0]?.value;
 
   function isValidVisualTheme(value: string | null | undefined) {
@@ -143,7 +126,7 @@ export function ThemeProvider({
   function setTheme(next: Theme) {
     updateTheme(next);
     try {
-      window.localStorage.setItem(storageKey, next);
+      window.localStorage.setItem(colorMode.storageKey, next);
     } catch {
       // The current tab still switches when storage is unavailable.
     }
@@ -160,9 +143,10 @@ export function ThemeProvider({
   }
 
   useEffect(() => {
+    const colorMode = createColorMode({ storageKey, defaultTheme });
     function syncTheme(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) {
-        updateTheme(getStoredTheme(storageKey) ?? defaultTheme);
+      if (event.key === colorMode.storageKey || event.key === null) {
+        updateTheme(colorMode.read());
       }
       if (event.key === resolvedVisualThemeStorageKey || event.key === null) {
         updateVisualTheme(getStoredVisualTheme(resolvedVisualThemeStorageKey) ?? fallbackVisualTheme);
@@ -174,19 +158,13 @@ export function ThemeProvider({
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const classes = ["light", "dark", ...Object.values(value ?? {})].filter(Boolean);
-    const activeClass = appliedTheme ? value?.[appliedTheme] ?? appliedTheme : undefined;
     const transitionStyle = disableTransitionOnChange ? document.createElement("style") : undefined;
     if (transitionStyle) {
       if (nonce) transitionStyle.nonce = nonce;
       transitionStyle.textContent = "*, *::before, *::after { transition: none !important; }";
       document.head.append(transitionStyle);
     }
-    if (appliedTheme) {
-      root.classList.remove(...classes);
-      if (activeClass) root.classList.add(activeClass);
-      if (enableColorScheme) root.style.colorScheme = appliedTheme;
-    }
+    createColorMode({ forcedTheme, enableColorScheme, value }).apply(resolvedTheme);
     if (managesVisualTheme) {
       visualThemeManaged.current = true;
       if (appliedVisualTheme) root.setAttribute("data-theme", appliedVisualTheme);
@@ -202,7 +180,7 @@ export function ThemeProvider({
       window.clearTimeout(timer);
       transitionStyle.remove();
     };
-  }, [appliedTheme, appliedVisualTheme, disableTransitionOnChange, enableColorScheme, managesVisualTheme, nonce, value]);
+  }, [resolvedTheme, forcedTheme, appliedVisualTheme, disableTransitionOnChange, enableColorScheme, managesVisualTheme, nonce, value]);
 
   return (
     <ThemeContext.Provider value={{
@@ -234,7 +212,7 @@ export function ThemeToggle({ label = "Theme" }: { label?: string }) {
           <DropdownMenuGroup>
             <DropdownMenuLabel>Color mode</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={mounted ? theme : undefined} onValueChange={(value) => {
-              if (isTheme(value)) setTheme(value);
+              if (defaultColorMode.isTheme(value)) setTheme(value);
             }}>
               {options.map(({ value, label, icon: Icon }) => (
                 <DropdownMenuRadioItem key={value} value={value} closeOnClick><Icon /> {label}</DropdownMenuRadioItem>
