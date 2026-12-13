@@ -35,7 +35,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `callout` | Attention callout with info, success, warning, and destructive variants |
 | `infobox` | Fandom-style infobox rendered from a JSON data object: titled sections, label/value rows, tabbed images with contain/cover fit, tabbed section groups, and an optional accent color |
 | `side-panel` | Viewport-stable side panel (fixed rail + in-flow gap) that pushes main content beside it when open (provider, inset, trigger, icon tab) |
-| `chat-panel` | Presentational chat shell composed on the Side Panel viewport-stable layout primitive |
+| `chat-panel` | Side Panel chat shell with shadcn message bubbles, an auto-following transcript, and a composer |
 | `collection-view` | Data collection that flips between a TanStack Table v9 data table and a card grid — centered top/bottom pagination with customizable page-size options, column visibility toggles (table), optional toolbar search, client or server-driven sorting/pagination, and grid-only infinite scroll (local or async). Type columns with the exported `CollectionViewColumnDef<T>` |
 | `creatable-combobox` | Searchable combobox with grouped options, free-form custom values, and a create-new action |
 | `time-input` | Validated 12-hour AM/PM or 24-hour `HH:mm`/`HH:mm:ss` time entry (`TimeInput`) with an optional popup picker, plus `DateTimeInput`, a native date picker paired with it that shares one canonical `YYYY-MM-DDTHH:mm(:ss)` value — for places where native `type="time"`/`datetime-local` pickers show the OS locale's 12-hour clock |
@@ -75,6 +75,44 @@ Pass `multiple` to use a `string[]` for `value` and receive a `string[]` from
 `onValueChange`. Selected options appear as removable chips, and the popup
 stays open while selecting. Both modes support `onCreateNew(query)`: the host
 can open its create dialog and update the controlled selection after creation.
+
+### Chat Panel
+
+```bash
+pnpm dlx shadcn@latest add cyphix/react-components/chat-panel
+```
+
+```tsx
+import { ChatPanel, type ChatPanelMessage } from "@/components/ui/chat-panel"
+import { SidePanelProvider } from "@/components/ui/side-panel"
+
+function Conversation({
+  messages,
+  sendMessage,
+}: {
+  messages: ChatPanelMessage[]
+  sendMessage: (text: string) => Promise<void>
+}) {
+  return (
+    <SidePanelProvider defaultOpen>
+      <ChatPanel title="Assistant" messages={messages} onSend={sendMessage} />
+    </SidePanelProvider>
+  )
+}
+```
+
+The transcript opens at the latest message and follows new messages while
+you’re at the end. When you scroll back, **Jump to latest message** returns you
+to the end. Pass `renderMessage` to render messages yourself, `children` to
+replace the transcript content, or `emptyState` to customize an empty
+transcript. Each message has a stable `id`, a `role` (`user`, `assistant`, or
+`system`), and React `content`. The host owns the conversation and transport.
+
+The composer uses `defaultDraft` for an uncontrolled initial value, or
+`draft` and `onDraftChange` for a controlled value. `onSend` receives trimmed
+text; the draft clears after success and is kept if the send throws or rejects.
+Use `loading` or `disabled` to disable the composer and `placeholder` to
+customize its prompt.
 
 ### Media UI
 
