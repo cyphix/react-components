@@ -132,11 +132,11 @@ export function ThemeProvider({
     );
   }
 
-  const [visualTheme, updateVisualTheme] = useState(() => {
-    const stored = getStoredVisualTheme(resolvedVisualThemeStorageKey);
-    return isValidVisualTheme(stored) ? stored : fallbackVisualTheme;
-  });
-  const appliedVisualTheme = forcedVisualTheme ?? visualTheme;
+  const [visualTheme, updateVisualTheme] = useState(
+    () => getStoredVisualTheme(resolvedVisualThemeStorageKey) ?? fallbackVisualTheme,
+  );
+  const selectedVisualTheme = isValidVisualTheme(visualTheme) ? visualTheme : fallbackVisualTheme;
+  const appliedVisualTheme = forcedVisualTheme ?? selectedVisualTheme;
   const managesVisualTheme = visualThemes.length > 0 || defaultVisualTheme !== undefined || forcedVisualTheme !== undefined;
   const visualThemeManaged = useRef(false);
 
@@ -160,17 +160,12 @@ export function ThemeProvider({
   }
 
   useEffect(() => {
-    updateVisualTheme((current) => isValidVisualTheme(current) ? current : fallbackVisualTheme);
-  }, [fallbackVisualTheme]);
-
-  useEffect(() => {
     function syncTheme(event: StorageEvent) {
       if (event.key === storageKey || event.key === null) {
         updateTheme(getStoredTheme(storageKey) ?? defaultTheme);
       }
       if (event.key === resolvedVisualThemeStorageKey || event.key === null) {
-        const stored = getStoredVisualTheme(resolvedVisualThemeStorageKey);
-        updateVisualTheme(isValidVisualTheme(stored) ? stored : fallbackVisualTheme);
+        updateVisualTheme(getStoredVisualTheme(resolvedVisualThemeStorageKey) ?? fallbackVisualTheme);
       }
     }
     window.addEventListener("storage", syncTheme);
@@ -212,7 +207,7 @@ export function ThemeProvider({
   return (
     <ThemeContext.Provider value={{
       theme, resolvedTheme, setTheme, forcedTheme,
-      visualTheme, resolvedVisualTheme: appliedVisualTheme, forcedVisualTheme, visualThemes, setVisualTheme,
+      visualTheme: selectedVisualTheme, resolvedVisualTheme: appliedVisualTheme, forcedVisualTheme, visualThemes, setVisualTheme,
     }}>
       {keyboardShortcut && <ThemeShortcut />}
       {children}
