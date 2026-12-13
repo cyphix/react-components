@@ -47,6 +47,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `auth-settings` | Account settings layout and reusable Profile, Security, and Users sections |
 | `auth-routes` | TanStack login and settings route wiring, guards, and login page |
 | `backup-settings` | Admin export, validation, and confirmed restore of backup ZIPs |
+| `task-runs` | Task run history with trace statuses, progress, collapsible output, and run actions |
 | `infinite-sentinel` | Intersection observer marker for loading the next server page |
 | `theme` | Persistent light, dark, and system color-mode provider and toggle, with optional visual-theme selection |
 | `cyphix-neutral-theme` | Shared neutral Cyphix visual theme, including light and dark semantic tokens and the Geist font |
@@ -154,6 +155,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/app-shell
 pnpm dlx shadcn@latest add cyphix/react-components/auth-settings
 pnpm dlx shadcn@latest add cyphix/react-components/auth-routes
 pnpm dlx shadcn@latest add cyphix/react-components/backup-settings
+pnpm dlx shadcn@latest add cyphix/react-components/task-runs
 pnpm dlx shadcn@latest add cyphix/react-components/infinite-sentinel
 pnpm dlx shadcn@latest add cyphix/react-components/theme cyphix/react-components/cyphix-neutral-theme
 ```
@@ -358,6 +360,38 @@ this by rejecting `get` with an error carrying the numeric `status`.
 `onRestored` runs when a
 completed job is observed. App-specific job history, cancellation, and cache
 invalidation stay with the app.
+
+#### Task runs
+
+`TaskRuns` displays the run history below its title, **Clear finished** button,
+and optional app-specific children. Pass `runs` (an array of `TaskRunItem`),
+`loading`, and an `error` message when loading fails. Both apps' GraphQL run
+shapes work directly, including Asset Hoarder's optional `dryRun` flag.
+The block uses shadcn Trace for status and Code Block for plain-text output.
+
+```tsx
+import { TaskRuns } from "@/components/ui/task-runs";
+
+<TaskRuns
+  title="Tasks"
+  runs={runs.data}
+  loading={runs.isLoading}
+  error={runs.isError ? "Failed to load task runs." : undefined}
+  onRunAction={(id, action) =>
+    action === "Remove" ? remove.mutateAsync(id) : cancel.mutateAsync(id)
+  }
+  onClearFinished={() => clear.mutateAsync()}
+>
+  <TasksList />
+</TaskRuns>
+```
+
+**Stop** (running) and **Cancel** (queued) can use the same cancellation
+mutation. **Remove** applies to finished runs only. Return the mutation promise
+from each callback to disable its button while pending and let the block
+display an error if it rejects. The app owns data fetching, polling, cache
+invalidation, and authorization. Use `TaskRunCard` with `run` and
+`onRunAction` to render a single run without the list header.
 
 #### Infinite sentinel
 

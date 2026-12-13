@@ -58,6 +58,20 @@
       ]
     },
     {
+      "name": "task-runs",
+      "type": "registry:block",
+      "title": "Task Runs",
+      "description": "Task run history with status, progress, output, and run actions.",
+      "dependencies": ["react","lucide-react"],
+      "registryDependencies": ["badge","button","card","code-block","collapsible","empty","progress","tooltip","trace"],
+      "files": [
+        {
+          "path": "task-runs/task-runs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "infinite-sentinel",
       "type": "registry:ui",
       "title": "Infinite Sentinel",
