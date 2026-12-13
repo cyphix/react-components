@@ -82,6 +82,14 @@
         {
           "path": "theme/theme.tsx",
           "type": "registry:lib"
+        },
+        {
+          "path": "theme/theme-color-mode.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "theme/theme-init.ts",
+          "type": "registry:lib"
         }
       ]
     },

@@ -188,25 +188,30 @@ across selectable themes and put the actual values in scoped `css` rules;
 theme state. Themes that change typography should define `--cyphix-font-sans`
 in their scoped rules so `font-sans` and `font-heading` remain runtime-dynamic.
 
-The provider applies the root class and `data-theme` attribute before React's
-first paint and doesn't render a script. To apply them before the app bundle
-loads, use a script in your HTML `<head>` with the same storage key, color-mode
-default, visual-theme values, and visual-theme default as your provider. For
-example, with `storageKey="my-app-color-mode"` and the system color-mode
-default. If you pass `visualThemeStorageKey` to the provider, read that key
-instead of the derived `-visual-theme` key:
+Add the installed Vite plugin so the root color-mode class and browser color
+scheme are set before the first paint, even while the app bundle loads. It
+injects an inline script into the document head; the provider doesn't render
+a script. Replace any previous inline color-mode bootstrap with the plugin.
+Pass the same options to the plugin and provider (`storageKey`, `defaultTheme`,
+`forcedTheme`, `enableColorScheme`, and `value`, if customized). The defaults
+work with `themeInitPlugin()` and `<ThemeProvider>`.
+
+```ts
+// vite.config.ts (adjust the relative import to your shadcn lib directory)
+import { themeInitPlugin } from "./src/lib/theme-init";
+
+// Add to your existing Vite plugins array:
+themeInitPlugin({ storageKey: "my-app-color-mode" })
+```
+
+The plugin initializes color mode only. If your app uses selectable visual
+themes and also needs `data-theme` before the bundle loads, keep that part of
+your HTML bootstrap. Read the same visual-theme key and values as the provider
+(use `visualThemeStorageKey` if set, otherwise the color-mode key plus
+`-visual-theme`):
 
 ```html
 <script>
-  let theme;
-  try {
-    theme = localStorage.getItem("my-app-color-mode");
-  } catch {}
-  if (theme !== "light" && theme !== "dark") {
-    theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
-  document.documentElement.classList.add(theme);
-  document.documentElement.style.colorScheme = theme;
   const visualThemeValues = ["cyphix-neutral-theme"];
   let visualTheme;
   try {
