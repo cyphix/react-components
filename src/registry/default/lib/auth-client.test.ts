@@ -49,10 +49,14 @@ it("runs passkey ceremonies through the adapter between begin and finish", async
   );
 });
 
-it("reports unsupported browsers from the native adapter", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ publicKey: { challenge: "x" } })));
+it("rejects unsupported browsers before starting a native ceremony", async () => {
+  const fetchMock = vi.fn(async () => jsonResponse({ publicKey: { challenge: "x" } }));
+  vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("PublicKeyCredential", undefined);
-  await expect(new AuthClient().passkeyLogin()).rejects.toThrow(
+  const client = new AuthClient();
+  await expect(client.passkeyLogin()).rejects.toThrow("this browser does not support passkeys");
+  await expect(client.passkeyRegister("Laptop")).rejects.toThrow(
     "this browser does not support passkeys",
   );
+  expect(fetchMock).not.toHaveBeenCalled();
 });

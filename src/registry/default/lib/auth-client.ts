@@ -286,7 +286,13 @@ export class AuthClient {
 
   // --- Passkeys ---
 
+  /** Fails before `begin` so an unsupported browser leaves no pending challenge. */
+  private assertNativeSupport(): void {
+    if (this.webauthn === nativeWebAuthn) assertWebAuthnSupport();
+  }
+
   async passkeyLogin(): Promise<AuthUser> {
+    this.assertNativeSupport();
     const options = await request<{
       publicKey: PublicKeyCredentialRequestOptionsJSON;
     }>("POST", `${this.basePath}/passkey/login/begin`);
@@ -297,6 +303,7 @@ export class AuthClient {
   }
 
   async passkeyRegister(name: string): Promise<Passkey> {
+    this.assertNativeSupport();
     const options = await request<{
       publicKey: PublicKeyCredentialCreationOptionsJSON;
     }>("POST", `${this.basePath}/passkey/register/begin`);
