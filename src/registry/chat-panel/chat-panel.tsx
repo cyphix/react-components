@@ -14,6 +14,7 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
+  useMessageScroller,
 } from "@/components/ui/message-scroller"
 import {
   SidePanel,
@@ -26,6 +27,38 @@ type ChatPanelMessage = {
   id: string
   role: "user" | "assistant" | "system"
   content: React.ReactNode
+}
+
+function ChatTranscriptViewport({ children }: { children: React.ReactNode }) {
+  const { scrollToEnd } = useMessageScroller()
+
+  function keepFollowingAtEnd(viewport: HTMLDivElement) {
+    if (viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 1) {
+      scrollToEnd()
+    }
+  }
+
+  return (
+    <MessageScrollerViewport
+      onWheel={(event) => {
+        if (event.deltaY > 0 && !event.ctrlKey && !event.shiftKey) {
+          keepFollowingAtEnd(event.currentTarget)
+        }
+      }}
+      onKeyDown={(event) => {
+        if (
+          event.key === "ArrowDown" ||
+          event.key === "PageDown" ||
+          event.key === "End" ||
+          (event.key === " " && !event.shiftKey)
+        ) {
+          keepFollowingAtEnd(event.currentTarget)
+        }
+      }}
+    >
+      {children}
+    </MessageScrollerViewport>
+  )
 }
 
 function ChatPanel({
@@ -100,7 +133,7 @@ function ChatPanel({
       <SidePanelContent className="overflow-hidden">
         <MessageScrollerProvider autoScroll>
           <MessageScroller>
-            <MessageScrollerViewport>
+            <ChatTranscriptViewport>
               <MessageScrollerContent className="gap-3 p-4">
                 {children ??
                   (messages && messages.length > 0 ? (
@@ -128,7 +161,7 @@ function ChatPanel({
                     ))
                   ))}
               </MessageScrollerContent>
-            </MessageScrollerViewport>
+            </ChatTranscriptViewport>
             <MessageScrollerButton aria-label="Jump to latest message" />
           </MessageScroller>
         </MessageScrollerProvider>

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { SparklesIcon } from 'lucide-react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
 import { chatMessages } from '@/storybook/cyphix-fixtures'
 import { ChatPanel, type ChatPanelMessage } from './chat-panel'
@@ -132,6 +132,19 @@ export const LongTranscript: Story = {
     await expect(jump).toHaveAttribute('data-active', 'true')
 
     await userEvent.click(jump)
+    await waitFor(() => expect(distanceFromEnd()).toBeLessThanOrEqual(1))
+
+    await fireEvent.wheel(viewport, { deltaY: 120 })
+    await userEvent.type(composer, 'After wheeling down')
+    await userEvent.click(send)
+    await expect(canvas.getByText('Echo: After wheeling down')).toBeInTheDocument()
+    await waitFor(() => expect(distanceFromEnd()).toBeLessThanOrEqual(1))
+
+    viewport.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await userEvent.type(composer, 'After pressing down')
+    await userEvent.click(send)
+    await expect(canvas.getByText('Echo: After pressing down')).toBeInTheDocument()
     await waitFor(() => expect(distanceFromEnd()).toBeLessThanOrEqual(1))
   },
 }
