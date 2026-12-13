@@ -198,7 +198,7 @@ work with `themeInitPlugin()` and `<ThemeProvider>`.
 
 ```ts
 // vite.config.ts (adjust the relative import to your shadcn lib directory)
-import { themeInitPlugin } from "./src/lib/theme-init";
+import { themeInitPlugin } from "./src/lib/theme-init.ts";
 
 // Add to your existing Vite plugins array:
 themeInitPlugin({ storageKey: "my-app-color-mode" })

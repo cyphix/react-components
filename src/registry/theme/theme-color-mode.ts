@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+
 export type Theme = "light" | "dark" | "system";
 type ResolvedTheme = Exclude<Theme, "system">;
 

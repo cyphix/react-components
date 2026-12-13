@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { type ColorModeOptions, createColorMode } from "./theme-color-mode";
+import { type ColorModeOptions, createColorMode } from "./theme-color-mode.ts";
 
 export function themeInitPlugin(options: ColorModeOptions = {}): Plugin {
   const config = JSON.stringify(options).replaceAll("<", "\\u003c");
