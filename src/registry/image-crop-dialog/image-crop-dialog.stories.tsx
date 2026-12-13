@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { useState } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
 import { ImageCropDialog } from './image-crop-dialog'
 
@@ -85,5 +89,46 @@ export const Fallback: Story = {
       w: expect.closeTo(0.214),
       h: expect.closeTo(0.4),
     })
+  },
+}
+
+export const InAnotherDialog: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState(false)
+    return (
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Upload image</DialogTitle>
+          <DialogDescription>Choose how to prepare your image.</DialogDescription>
+          <Button onClick={() => setOpen(true)}>Crop image</Button>
+          <ImageCropDialog {...args} open={open} onOpenChange={setOpen} />
+        </DialogContent>
+      </Dialog>
+    )
+  },
+  play: async () => {
+    const body = within(document.body)
+    const upload = await body.findByRole('dialog', { name: 'Upload image' })
+    const trigger = within(upload).getByRole('button', { name: 'Crop image' })
+    const original = upload.setAttribute
+    const hiddenWhileFocused: Element[] = []
+    upload.setAttribute = function (name, value) {
+      const focused = document.activeElement
+      if (name === 'aria-hidden' && value === 'true' && focused && upload.contains(focused)) {
+        hiddenWhileFocused.push(focused)
+      }
+      original.call(this, name, value)
+    }
+    try {
+      await userEvent.click(trigger)
+      const dialog = await body.findByRole('dialog', { name: 'Crop image' })
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+      await expect(document.activeElement?.closest('[aria-hidden="true"]')).toBeNull()
+      await expect(hiddenWhileFocused).toHaveLength(0)
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(trigger).toHaveFocus())
+    } finally {
+      delete (upload as Partial<HTMLElement>).setAttribute
+    }
   },
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Cropper, { type Area, type Point } from "react-easy-crop"
 
 import { Button } from "@/components/ui/button"
@@ -58,6 +58,21 @@ export function ImageCropDialog({
 }: ImageCropDialogProps) {
   const file = typeof source === "string" ? null : source
   const [preview, setPreview] = useState<{ file: File; url: string }>()
+  const parentFocus = useRef<HTMLElement | null>(null)
+  const releaseParentFocus = useCallback((popup: HTMLDivElement | null) => {
+    if (!popup) return
+    const active = popup.ownerDocument.activeElement
+    parentFocus.current = null
+    if (
+      popup.hasAttribute("data-nested") &&
+      active instanceof HTMLElement &&
+      active.closest('[role="dialog"]') &&
+      !popup.contains(active)
+    ) {
+      parentFocus.current = active
+      active.blur()
+    }
+  }, [])
 
   useEffect(() => {
     if (!open || !file) return
@@ -75,6 +90,8 @@ export function ImageCropDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pending) onOpenChange(next) }}>
       <DialogContent
+        ref={releaseParentFocus}
+        finalFocus={() => parentFocus.current?.isConnected ? parentFocus.current : true}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl data-open:animate-none data-closed:animate-none"
         showCloseButton={!pending}
       >
