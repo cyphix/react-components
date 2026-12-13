@@ -28,7 +28,7 @@ Pin a branch, tag, or commit with `#ref`:
 pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 ```
 
-### Published components
+### Published items
 
 | Name | Description |
 | --- | --- |
@@ -48,7 +48,8 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `auth-routes` | TanStack login and settings route wiring, guards, and login page |
 | `backup-settings` | Admin export, validation, and confirmed restore of backup ZIPs |
 | `infinite-sentinel` | Intersection observer marker for loading the next server page |
-| `theme` | Persistent light, dark, and system theme provider and toggle |
+| `theme` | Persistent light, dark, and system color-mode provider and toggle, with optional visual-theme selection |
+| `cyphix-neutral-theme` | Shared neutral Cyphix visual theme, including light and dark semantic tokens and the Geist font |
 
 Vendored shadcn/ui primitives in `src/components/ui/` are used by this app and by custom components during development. They are **not** published by this registry. When a custom component depends on a shadcn primitive, it lists a plain name in `registryDependencies` (e.g. `"button"`), which resolves to the official shadcn registry for consumers.
 
@@ -116,7 +117,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/auth-settings
 pnpm dlx shadcn@latest add cyphix/react-components/auth-routes
 pnpm dlx shadcn@latest add cyphix/react-components/backup-settings
 pnpm dlx shadcn@latest add cyphix/react-components/infinite-sentinel
-pnpm dlx shadcn@latest add cyphix/react-components/theme
+pnpm dlx shadcn@latest add cyphix/react-components/theme cyphix/react-components/cyphix-neutral-theme
 ```
 
 #### App shell and theme
@@ -134,16 +135,29 @@ object takes `username`, `avatarUrl`, `settingsTo`, and `onSignOut`; the app
 owns session handling. Set `defaultOpen` to override the shadcn sidebar cookie.
 
 `theme` installs `ThemeProvider`, `useTheme`, and `ThemeToggle` under `@/lib/theme`.
-Wrap the app once. The provider applies the theme via the root CSS class and
-tracks system changes. Set `storageKey` per app and optionally set
+Wrap the app once. The provider applies the color mode through the root CSS
+class and tracks system changes. Set `storageKey` per app and optionally set
 `defaultTheme` (defaults to system), `forcedTheme`, or `keyboardShortcut`
-(opt-in **D**, ignored in edit fields). The hook exposes `theme`,
-`resolvedTheme`, `setTheme`, and `forcedTheme`; the toggle takes a `label`.
-Existing apps that used a Zustand JSON record should choose a new storage key
-or migrate that preference when integrating.
+(opt-in **D**, ignored in edit fields).
+
+`cyphix-neutral-theme` installs the shared neutral visual tokens. It applies
+when no visual theme is selected, and can also be selected explicitly with the
+visual theme value `cyphix-neutral-theme`. Pass `visualThemes` to the provider
+to enable runtime selection; the provider stores that second preference
+independently and applies it as the root `data-theme` attribute. The hook also
+exposes `visualTheme`, `resolvedVisualTheme`, `visualThemes`, `setVisualTheme`,
+and `forcedVisualTheme` alongside the original color-mode API.
 
 ```tsx
-<ThemeProvider storageKey="my-app-color-mode">
+const visualThemes = [
+  { value: "cyphix-neutral-theme", label: "Neutral" },
+] as const;
+
+<ThemeProvider
+  storageKey="my-app-color-mode"
+  visualThemes={visualThemes}
+  defaultVisualTheme="cyphix-neutral-theme"
+>
   <AppShell
     appName="My App"
     groups={[{ label: "Workspace", items: [{ to: "/", label: "Dashboard" }] }]}
@@ -155,10 +169,32 @@ or migrate that preference when integrating.
 </ThemeProvider>
 ```
 
-The provider applies the class before React's first paint and doesn't render
-a script. To apply it before the app bundle loads, use a script in your HTML
-`<head>` with the same storage key and default as your provider. For example,
-with `storageKey="my-app-color-mode"` and the system default:
+When more visual themes are published, install their `registry:theme` items and
+add one `{ value, label }` entry for each. The color mode (`light`, `dark`, or
+`system`) and visual theme remain independent choices in `ThemeToggle`; the
+visual-theme section appears once at least two themes are selectable.
+Existing apps that used a Zustand JSON record should choose a new storage key
+or migrate that preference when integrating.
+
+When replacing existing app-specific visual tokens, remove the old unscoped
+`:root` and `.dark` token blocks after installing the registry theme. Otherwise
+they remain as base values and any token not overridden by a scoped visual theme
+can leak into that theme. When authoring additional themes, only the default
+theme should include the `:root:not([data-theme])` fallback selector; other
+themes should use explicit `[data-theme="..."]` selectors so installation order
+does not change the default theme. Keep `cssVars.theme` mappings identical
+across selectable themes and put the actual values in scoped `css` rules;
+`@theme` mappings are shared build-time configuration rather than runtime
+theme state. Themes that change typography should define `--cyphix-font-sans`
+in their scoped rules so `font-sans` and `font-heading` remain runtime-dynamic.
+
+The provider applies the root class and `data-theme` attribute before React's
+first paint and doesn't render a script. To apply them before the app bundle
+loads, use a script in your HTML `<head>` with the same storage key, color-mode
+default, visual-theme values, and visual-theme default as your provider. For
+example, with `storageKey="my-app-color-mode"` and the system color-mode
+default. If you pass `visualThemeStorageKey` to the provider, read that key
+instead of the derived `-visual-theme` key:
 
 ```html
 <script>
@@ -171,6 +207,13 @@ with `storageKey="my-app-color-mode"` and the system default:
   }
   document.documentElement.classList.add(theme);
   document.documentElement.style.colorScheme = theme;
+  const visualThemeValues = ["cyphix-neutral-theme"];
+  let visualTheme;
+  try {
+    visualTheme = localStorage.getItem("my-app-color-mode-visual-theme");
+  } catch {}
+  if (!visualThemeValues.includes(visualTheme)) visualTheme = visualThemeValues[0];
+  document.documentElement.dataset.theme = visualTheme;
 </script>
 ```
 
