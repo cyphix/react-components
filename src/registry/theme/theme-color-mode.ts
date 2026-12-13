@@ -1,4 +1,14 @@
-/// <reference lib="dom" />
+declare const window: {
+  localStorage: { getItem(key: string): string | null };
+  matchMedia(query: string): { matches: boolean };
+};
+
+declare const document: {
+  documentElement: {
+    classList: { add(name: string): void; remove(...names: string[]): void };
+    style: { colorScheme: string };
+  };
+};
 
 export type Theme = "light" | "dark" | "system";
 type ResolvedTheme = Exclude<Theme, "system">;
