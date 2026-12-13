@@ -58,6 +58,20 @@
       ]
     },
     {
+      "name": "task-runs",
+      "type": "registry:block",
+      "title": "Task Runs",
+      "description": "Task run history with status, progress, output, and run actions.",
+      "dependencies": ["react","lucide-react"],
+      "registryDependencies": ["badge","button","card","code-block","collapsible","empty","progress","tooltip","trace"],
+      "files": [
+        {
+          "path": "task-runs/task-runs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "infinite-sentinel",
       "type": "registry:ui",
       "title": "Infinite Sentinel",
@@ -429,14 +443,16 @@
       "name": "chat-panel",
       "type": "registry:ui",
       "title": "Chat Panel",
-      "description": "A presentational chat shell composed on the Side Panel viewport-stable layout primitive.",
+      "description": "A Side Panel chat shell with a scrollable shadcn message transcript and a composer.",
       "dependencies": [
-        "cn",
         "lucide-react"
       ],
       "registryDependencies": [
+        "bubble",
         "button",
         "input",
+        "message",
+        "message-scroller",
         "cyphix/react-components/side-panel"
       ],
       "files": [

@@ -35,7 +35,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `callout` | Attention callout with info, success, warning, and destructive variants |
 | `infobox` | Fandom-style infobox rendered from a JSON data object: titled sections, label/value rows, tabbed images with contain/cover fit, tabbed section groups, and an optional accent color |
 | `side-panel` | Viewport-stable side panel (fixed rail + in-flow gap) that pushes main content beside it when open (provider, inset, trigger, icon tab) |
-| `chat-panel` | Presentational chat shell composed on the Side Panel viewport-stable layout primitive |
+| `chat-panel` | Side Panel chat shell with shadcn message bubbles, an auto-following transcript, and a composer |
 | `collection-view` | Data collection that flips between a TanStack Table v9 data table and a card grid — centered top/bottom pagination with customizable page-size options, column visibility toggles (table), optional toolbar search, client or server-driven sorting/pagination, and grid-only infinite scroll (local or async). Type columns with the exported `CollectionViewColumnDef<T>` |
 | `creatable-combobox` | Searchable combobox with grouped options, free-form custom values, and a create-new action |
 | `time-input` | Validated 12-hour AM/PM or 24-hour `HH:mm`/`HH:mm:ss` time entry (`TimeInput`) with an optional popup picker, plus `DateTimeInput`, a native date picker paired with it that shares one canonical `YYYY-MM-DDTHH:mm(:ss)` value — for places where native `type="time"`/`datetime-local` pickers show the OS locale's 12-hour clock |
@@ -47,6 +47,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `auth-settings` | Account settings layout and reusable Profile, Security, and Users sections |
 | `auth-routes` | TanStack login and settings route wiring, guards, and login page |
 | `backup-settings` | Admin export, validation, and confirmed restore of backup ZIPs |
+| `task-runs` | Task run history with trace statuses, progress, collapsible output, and run actions |
 | `infinite-sentinel` | Intersection observer marker for loading the next server page |
 | `theme` | Persistent light, dark, and system color-mode provider and toggle, with optional visual-theme selection |
 | `cyphix-neutral-theme` | Shared neutral Cyphix visual theme, including light and dark semantic tokens and the Geist font |
@@ -75,6 +76,44 @@ Pass `multiple` to use a `string[]` for `value` and receive a `string[]` from
 `onValueChange`. Selected options appear as removable chips, and the popup
 stays open while selecting. Both modes support `onCreateNew(query)`: the host
 can open its create dialog and update the controlled selection after creation.
+
+### Chat Panel
+
+```bash
+pnpm dlx shadcn@latest add cyphix/react-components/chat-panel
+```
+
+```tsx
+import { ChatPanel, type ChatPanelMessage } from "@/components/ui/chat-panel"
+import { SidePanelProvider } from "@/components/ui/side-panel"
+
+function Conversation({
+  messages,
+  sendMessage,
+}: {
+  messages: ChatPanelMessage[]
+  sendMessage: (text: string) => Promise<void>
+}) {
+  return (
+    <SidePanelProvider defaultOpen>
+      <ChatPanel title="Assistant" messages={messages} onSend={sendMessage} />
+    </SidePanelProvider>
+  )
+}
+```
+
+The transcript opens at the latest message and follows new messages while
+you’re at the end. When you scroll back, **Jump to latest message** returns you
+to the end. Pass `renderMessage` to render messages yourself, `children` to
+replace the transcript content, or `emptyState` to customize an empty
+transcript. Each message has a stable `id`, a `role` (`user`, `assistant`, or
+`system`), and React `content`. The host owns the conversation and transport.
+
+The composer uses `defaultDraft` for an uncontrolled initial value, or
+`draft` and `onDraftChange` for a controlled value. `onSend` receives trimmed
+text; the draft clears after success and is kept if the send throws or rejects.
+Use `loading` or `disabled` to disable the composer and `placeholder` to
+customize its prompt.
 
 ### Media UI
 
@@ -116,6 +155,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/app-shell
 pnpm dlx shadcn@latest add cyphix/react-components/auth-settings
 pnpm dlx shadcn@latest add cyphix/react-components/auth-routes
 pnpm dlx shadcn@latest add cyphix/react-components/backup-settings
+pnpm dlx shadcn@latest add cyphix/react-components/task-runs
 pnpm dlx shadcn@latest add cyphix/react-components/infinite-sentinel
 pnpm dlx shadcn@latest add cyphix/react-components/theme cyphix/react-components/cyphix-neutral-theme
 ```
@@ -321,6 +361,38 @@ this by rejecting `get` with an error carrying the numeric `status`.
 `onRestored` runs when a
 completed job is observed. App-specific job history, cancellation, and cache
 invalidation stay with the app.
+
+#### Task runs
+
+`TaskRuns` displays the run history below its title, **Clear finished** button,
+and optional app-specific children. Pass `runs` (an array of `TaskRunItem`),
+`loading`, and an `error` message when loading fails. Both apps' GraphQL run
+shapes work directly, including Asset Hoarder's optional `dryRun` flag.
+The block uses shadcn Trace for status and Code Block for plain-text output.
+
+```tsx
+import { TaskRuns } from "@/components/ui/task-runs";
+
+<TaskRuns
+  title="Tasks"
+  runs={runs.data}
+  loading={runs.isLoading}
+  error={runs.isError ? "Failed to load task runs." : undefined}
+  onRunAction={(id, action) =>
+    action === "Remove" ? remove.mutateAsync(id) : cancel.mutateAsync(id)
+  }
+  onClearFinished={() => clear.mutateAsync()}
+>
+  <TasksList />
+</TaskRuns>
+```
+
+**Stop** (running) and **Cancel** (queued) can use the same cancellation
+mutation. **Remove** applies to finished runs only. Return the mutation promise
+from each callback to disable its button while pending and let the block
+display an error if it rejects. The app owns data fetching, polling, cache
+invalidation, and authorization. Use `TaskRunCard` with `run` and
+`onRunAction` to render a single run without the list header.
 
 #### Infinite sentinel
 
