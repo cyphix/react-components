@@ -3,15 +3,24 @@
 import * as React from "react"
 import { SendIcon } from "lucide-react"
 
+import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Message, MessageContent } from "@/components/ui/message"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller"
 import {
   SidePanel,
   SidePanelContent,
   SidePanelFooter,
   SidePanelHeader,
 } from "@/registry/default/ui/side-panel"
-import { cn } from "cn"
 
 type ChatPanelMessage = {
   id: string
@@ -88,35 +97,41 @@ function ChatPanel({
         ) : null}
       </SidePanelHeader>
 
-      <SidePanelContent className="gap-3 p-4">
-        {children ??
-          (messages && messages.length > 0 ? (
-            messages.map((message) =>
-              renderMessage ? (
-                <React.Fragment key={message.id}>
-                  {renderMessage(message)}
-                </React.Fragment>
-              ) : (
-                <div
-                  key={message.id}
-                  data-slot="chat-panel-message"
-                  data-role={message.role}
-                  className={cn(
-                    "max-w-[90%] rounded-lg px-3 py-2 text-sm",
-                    message.role === "user"
-                      ? "ml-auto bg-primary text-primary-foreground"
-                      : "mr-auto bg-muted text-foreground"
-                  )}
-                >
-                  {message.content}
-                </div>
-              )
-            )
-          ) : (
-            (emptyState ?? (
-              <p className="text-muted-foreground text-sm">No messages yet.</p>
-            ))
-          ))}
+      <SidePanelContent className="overflow-hidden">
+        <MessageScrollerProvider autoScroll>
+          <MessageScroller>
+            <MessageScrollerViewport>
+              <MessageScrollerContent className="gap-3 p-4">
+                {children ??
+                  (messages && messages.length > 0 ? (
+                    messages.map((message) => (
+                      <MessageScrollerItem key={message.id} messageId={message.id}>
+                        {renderMessage ? (
+                          renderMessage(message)
+                        ) : (
+                          <Message
+                            align={message.role === "user" ? "end" : "start"}
+                            data-role={message.role}
+                          >
+                            <MessageContent>
+                              <Bubble variant={message.role === "user" ? "default" : "muted"}>
+                                <BubbleContent>{message.content}</BubbleContent>
+                              </Bubble>
+                            </MessageContent>
+                          </Message>
+                        )}
+                      </MessageScrollerItem>
+                    ))
+                  ) : (
+                    (emptyState ?? (
+                      <p className="text-muted-foreground text-sm">No messages yet.</p>
+                    ))
+                  ))}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton aria-label="Jump to latest message" />
+          </MessageScroller>
+        </MessageScrollerProvider>
       </SidePanelContent>
 
       <SidePanelFooter>
