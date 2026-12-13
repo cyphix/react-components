@@ -34,6 +34,7 @@ const meta = {
     jobFilename: { control: "text" },
     onJobChange: { control: false },
     onJobStaged: { control: false },
+    onJobDiscarded: { control: false },
     onRestored: { control: false },
   },
 } satisfies Meta<typeof BackupSettings>;
@@ -165,6 +166,11 @@ function SavedBackupSettings({ args }: { args: BackupSettingsProps }) {
         client={client}
         jobId={stagedJob?.id ?? null}
         jobFilename={stagedJob?.fileName}
+        onJobDiscarded={(id) => {
+          sessionStorage.removeItem(jobStorageKey);
+          setStagedJob(null);
+          args.onJobDiscarded?.(id);
+        }}
         onJobStaged={(job) => {
           sessionStorage.setItem(jobStorageKey, JSON.stringify(job));
           setStagedJob(job);
@@ -208,5 +214,26 @@ export const UploadAndResume: Story = {
     } finally {
       sessionStorage.removeItem(jobStorageKey);
     }
+  },
+};
+
+export const ReplaceExpiredBackup: Story = {
+  args: { showUploadProgress: true, onJobDiscarded: fn() },
+  beforeEach: () => {
+    sessionStorage.setItem(jobStorageKey, JSON.stringify({ id: "expired", fileName: "expired.zip" }));
+    return () => sessionStorage.removeItem(jobStorageKey);
+  },
+  render: (args) => <UploadAndResumeDemo args={args} />,
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Backup not found");
+    await userEvent.upload(canvas.getByLabelText("Backup ZIP"), new File(["zip fixture"], "replacement.zip", { type: "application/zip" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Upload and validate" }));
+    await expect(await canvas.findByText("Uploading backup (42%)…")).toBeVisible();
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await expect(args.onJobDiscarded).toHaveBeenCalledWith("expired");
+    await expect(sessionStorage.getItem(jobStorageKey)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Finish simulated upload" }));
+    await expect(await canvas.findByRole("region", { name: "Backup preview" }, { timeout: 5000 }))
+      .toHaveTextContent("ZIP: replacement.zip");
   },
 };
