@@ -1,10 +1,5 @@
-import {
-  AuthApiError,
-  authQueryKeys,
-  type AuthClient,
-  defaultAuthClient,
-  meQueryOptions,
-} from "@cyphix/auth-react";
+import { AuthApiError, type AuthClient, defaultAuthClient } from "@/registry/default/lib/auth-client";
+import { authQueryKeys, meQueryOptions } from "@/registry/default/lib/auth-hooks";
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 

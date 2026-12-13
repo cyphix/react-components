@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { AuthClient, type AuthUser } from '@cyphix/auth-react'
+import { AuthClient, type AuthUser } from '@/registry/default/lib/auth-client'
 import { useQueryClient } from '@tanstack/react-query'
 import { isRedirect } from '@tanstack/react-router'
 import { useState } from 'react'

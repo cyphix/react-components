@@ -1,7 +1,6 @@
-import {
-  AuthApiError, AuthClient, AuthClientContext, type AuthUser,
-  authQueryKeys, requireAuthBeforeLoad, useMe,
-} from "@cyphix/auth-react";
+import { AuthApiError, AuthClient, type AuthUser } from "@/registry/default/lib/auth-client";
+import { AuthClientContext, authQueryKeys, useMe } from "@/registry/default/lib/auth-hooks";
+import { requireAuthBeforeLoad } from "@/registry/default/lib/auth-guards";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory, createRootRouteWithContext, createRoute,

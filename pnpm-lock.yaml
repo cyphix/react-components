@@ -257,12 +257,12 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3
     devDependencies:
-      '@cyphix/auth-react':
-        specifier: github:cyphix/goauth#8d5ade564ca85e5cdbf3e220c53de19ceb226c47&path:/web/auth-react
-        version: https://codeload.github.com/cyphix/goauth/tar.gz/8d5ade564ca85e5cdbf3e220c53de19ceb226c47#path:/web/auth-react(@tanstack/react-query@5.101.2(react@19.2.7))(@tanstack/react-router@1.170.46(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react@19.2.7)
       '@rolldown/plugin-babel':
         specifier: ^0.2.4
         version: 0.2.4(@babel/core@7.29.7)(@babel/runtime@7.29.7)(rolldown@1.1.4)(vite@8.1.2(@types/node@24.13.2)(esbuild@0.28.2)(jiti@2.7.0))
+      '@simplewebauthn/browser':
+        specifier: ^13.3.0
+        version: 13.3.0
       '@storybook/addon-a11y':
         specifier: 10.6.8
         version: 10.6.8(storybook@10.6.8(@types/react@19.2.17)(prettier@3.9.4)(react@19.2.7))
@@ -496,14 +496,6 @@ packages:
   '@csstools/css-tokenizer@4.0.0':
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
-
-  '@cyphix/auth-react@https://codeload.github.com/cyphix/goauth/tar.gz/8d5ade564ca85e5cdbf3e220c53de19ceb226c47#path:/web/auth-react':
-    resolution: {gitHosted: true, integrity: sha512-bNk8NWsUyjnMOCE3swv1YJpp8xv21MH+F0Mo4sF2+fpnShzwCa0FTLYHLRwLQw0+YNfgc26RA4IRtL/QGv8FeA==, path: /web/auth-react, tarball: https://codeload.github.com/cyphix/goauth/tar.gz/8d5ade564ca85e5cdbf3e220c53de19ceb226c47}
-    version: 0.2.0
-    peerDependencies:
-      '@tanstack/react-query': '>=5'
-      '@tanstack/react-router': '>=1'
-      react: '>=18'
 
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
@@ -1481,6 +1473,9 @@ packages:
 
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
+
+  '@simplewebauthn/browser@13.3.0':
+    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -3330,12 +3325,6 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.0': {}
 
-  '@cyphix/auth-react@https://codeload.github.com/cyphix/goauth/tar.gz/8d5ade564ca85e5cdbf3e220c53de19ceb226c47#path:/web/auth-react(@tanstack/react-query@5.101.2(react@19.2.7))(@tanstack/react-router@1.170.46(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react@19.2.7)':
-    dependencies:
-      '@tanstack/react-query': 5.101.2(react@19.2.7)
-      '@tanstack/react-router': 1.170.46(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      react: 19.2.7
-
   '@date-fns/tz@1.5.0': {}
 
   '@dnd-kit/accessibility@3.1.1(react@19.2.7)':
@@ -4011,6 +4000,8 @@ snapshots:
       '@types/hast': 3.0.5
 
   '@shikijs/vscode-textmate@10.1.0': {}
+
+  '@simplewebauthn/browser@13.3.0': {}
 
   '@standard-schema/spec@1.1.0': {}
 

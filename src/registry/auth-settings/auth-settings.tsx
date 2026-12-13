@@ -1,4 +1,4 @@
-import { useAuthConfig, useMe } from "@cyphix/auth-react";
+import { useAuthConfig, useMe } from "@/registry/default/lib/auth-hooks";
 import { KeyRound, ShieldCheck, User, Users } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { PasskeysCard } from "@/registry/default/ui/auth-passkeys-card";
