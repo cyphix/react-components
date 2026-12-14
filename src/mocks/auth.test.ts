@@ -26,3 +26,35 @@ it('handles empty passkeys, failed login, and session changes', async () => {
  expect(await client.me()).toBeNull()
  expect((await client.login('admin', 'DemoPassword123!')).username).toBe('admin')
 })
+
+it('blocks protected routes until a user replaces their initial password', async () => {
+ const username = 'pending-admin'
+ const password = 'InitialPassword123!'
+ await client.adminCreateUser({ username, password, role: 'admin' })
+ expect((await client.login(username, password)).mustChangePassword).toBe(true)
+
+ for (const [method, path] of [
+  ['GET', '/auth/admin/users'],
+  ['POST', '/auth/admin/users'],
+  ['PATCH', '/auth/me'],
+  ['GET', '/auth/passkeys'],
+  ['POST', '/auth/passkey/register/begin'],
+  ['PUT', '/api/me/avatar'],
+  ['GET', '/api/backup/export'],
+ ]) {
+  const response = await fetch(path, { method })
+  expect(response.status, `${method} ${path}`).toBe(403)
+  expect(await response.json()).toEqual({ code: 'PASSWORD_CHANGE_REQUIRED' })
+ }
+
+ expect((await client.me())?.mustChangePassword).toBe(true)
+ expect((await client.getConfig()).passwordLogin).toBe(true)
+ await client.logout()
+ expect(await client.me()).toBeNull()
+
+ await client.login(username, password)
+ await client.changePassword(password, 'ReplacementPassword123!')
+ expect((await client.me())?.mustChangePassword).toBe(false)
+ expect(await client.adminListUsers()).toEqual(expect.arrayContaining([expect.objectContaining({ username })]))
+ expect((await fetch('/api/backup/export')).status).toBe(200)
+})

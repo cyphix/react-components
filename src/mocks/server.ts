@@ -1,4 +1,6 @@
 import { createServer, Response } from 'miragejs'
+import type { AnyRegistry } from 'miragejs/-types'
+import type { Middleware } from 'miragejs/server'
 
 const backupArchive = 'UEsDBBQAAAAAAAAAIQDa0dOODgAAAA4AAAALAAAAYmFja3VwLmpzb257InJlY29yZHMiOltdfVBLAQIUAxQAAAAAAAAAIQDa0dOODgAAAA4AAAALAAAAAAAAAAAAAACAAQAAAABiYWNrdXAuanNvblBLBQYAAAAAAQABADkAAAA3AAAAAAA='
 
@@ -16,11 +18,6 @@ export function makeServer({ environment = 'development' } = {}) {
       const missing = () => new Response(404, {}, { message: 'User not found' })
       this.get('/auth/config', () => ({ passwordLogin: true, passkeys: true, oidcMode: 'disabled', oidcProviders: [], devAutoLogin: false }))
       this.get('/auth/me', () => session ?? new Response(401, {}, { message: 'Not signed in' }))
-      this.patch('/auth/me', (_schema, request) => {
-        if (!session) return new Response(401, {}, { message: 'Not signed in' })
-        Object.assign(session, JSON.parse(request.requestBody), { updatedAt: new Date().toISOString() })
-        return session
-      })
       this.post('/auth/login', (_schema, request) => {
         const input = JSON.parse(request.requestBody)
         const user = users.find(user => user.username === input.identifier || user.email === input.identifier)
@@ -54,6 +51,23 @@ export function makeServer({ environment = 'development' } = {}) {
       this.post(`${firstLoginPath}/password`, (_schema, request) => changePassword(firstLoginSession, request.requestBody))
       this.post(`${firstLoginPath}/logout`, () => { firstLoginSession = null; return new Response(204) })
 
+      // Browser credential ceremonies require a real relying party.
+      const passkeyNotAvailable = () => new Response(400, {}, { message: 'Passkey ceremonies require a real goauth server.' })
+      for (const stage of ['begin', 'finish']) {
+        this.post(`/auth/passkey/login/${stage}`, passkeyNotAvailable)
+      }
+
+      const requirePasswordChanged: Middleware<AnyRegistry> = (_schema, _request, next) => session?.mustChangePassword
+        ? new Response(403, {}, { code: 'PASSWORD_CHANGE_REQUIRED' })
+        : next!()
+      // Mirage's middleware declaration uses the DOM Response instead of its own route response type.
+      this.middleware = [requirePasswordChanged] as unknown as typeof this.middleware
+
+      this.patch('/auth/me', (_schema, request) => {
+        if (!session) return new Response(401, {}, { message: 'Not signed in' })
+        Object.assign(session, JSON.parse(request.requestBody), { updatedAt: new Date().toISOString() })
+        return session
+      })
       this.get('/auth/admin/users', () => users)
       this.post('/auth/admin/users', (_schema, request) => {
         const input = JSON.parse(request.requestBody)
@@ -81,11 +95,8 @@ export function makeServer({ environment = 'development' } = {}) {
         passkeys = passkeys.filter(key => key.id !== Number(request.params.id))
         return new Response(204)
       })
-      // Browser credential ceremonies require a real relying party; demos return a clear error.
-      for (const path of ['login', 'register']) {
-        for (const stage of ['begin', 'finish']) {
-          this.post(`/auth/passkey/${path}/${stage}`, () => new Response(400, {}, { message: 'Passkey ceremonies require a real goauth server.' }))
-        }
+      for (const stage of ['begin', 'finish']) {
+        this.post(`/auth/passkey/register/${stage}`, passkeyNotAvailable)
       }
       let hasAvatar = false
       const avatar = () => hasAvatar
