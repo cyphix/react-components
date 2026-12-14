@@ -6,9 +6,11 @@ export function makeServer({ environment = 'development' } = {}) {
   const server = createServer({
     environment,
     routes() {
-      const initialUser = { id: 1, username: 'admin', email: 'admin@example.com', role: 'admin', disabled: false, hasPassword: true, passkeyCount: 1, oidcLinked: false, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }
+      const initialUser = { id: 1, username: 'admin', email: 'admin@example.com', role: 'admin', disabled: false, hasPassword: true, mustChangePassword: false, passkeyCount: 1, oidcLinked: false, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }
       let users = [{ ...initialUser }, { ...initialUser, id: 2, username: 'alice', email: 'alice@example.com', role: 'user' }]
       let session: typeof initialUser | null = { ...initialUser }
+      const demoPassword = 'DemoPassword123!'
+      const passwords = new Map([[1, demoPassword], [2, demoPassword]])
       let passkeys = [{ id: 1, name: 'Laptop', createdAt: initialUser.createdAt, lastUsedAt: null }]
       let nextId = 3
       const missing = () => new Response(404, {}, { message: 'User not found' })
@@ -22,17 +24,42 @@ export function makeServer({ environment = 'development' } = {}) {
       this.post('/auth/login', (_schema, request) => {
         const input = JSON.parse(request.requestBody)
         const user = users.find(user => user.username === input.identifier || user.email === input.identifier)
-        if (!user || input.password !== 'DemoPassword123!') return new Response(401, {}, { message: 'Use admin / DemoPassword123!' })
+        if (!user || !passwords.has(user.id) || input.password !== passwords.get(user.id)) return new Response(401, {}, { message: 'Use admin / DemoPassword123!' })
         session = { ...user }
         return user
       })
       this.post('/auth/logout', () => { session = null; return new Response(204) })
-      this.post('/auth/password', () => new Response(204))
+      const changePassword = (user: typeof initialUser | null, body: string) => {
+        if (!user) return new Response(401, {}, { message: 'Not signed in' })
+        const { currentPassword, newPassword } = JSON.parse(body)
+        if (user.hasPassword && currentPassword !== passwords.get(user.id)) return new Response(401, {}, { message: 'Current password is incorrect' })
+        if (newPassword === currentPassword) return new Response(400, {}, { message: 'New password must differ from current password' })
+        const updates = { hasPassword: true, mustChangePassword: false }
+        passwords.set(user.id, newPassword)
+        Object.assign(user, updates)
+        const stored = users.find(candidate => candidate.id === user.id)
+        if (stored) Object.assign(stored, updates)
+        return new Response(204)
+      }
+      this.post('/auth/password', (_schema, request) => changePassword(session, request.requestBody))
+
+      const firstLoginPath = '/storybook/first-login/auth'
+      let firstLoginSession: typeof initialUser | null = null
+      this.post(`${firstLoginPath}/login`, () => {
+        firstLoginSession = { ...initialUser, id: 0, username: 'first-login', role: 'user', mustChangePassword: true }
+        passwords.set(firstLoginSession.id, demoPassword)
+        return firstLoginSession
+      })
+      this.get(`${firstLoginPath}/me`, () => firstLoginSession ?? new Response(401, {}, { message: 'Not signed in' }))
+      this.post(`${firstLoginPath}/password`, (_schema, request) => changePassword(firstLoginSession, request.requestBody))
+      this.post(`${firstLoginPath}/logout`, () => { firstLoginSession = null; return new Response(204) })
+
       this.get('/auth/admin/users', () => users)
       this.post('/auth/admin/users', (_schema, request) => {
         const input = JSON.parse(request.requestBody)
         if (users.some(user => user.username === input.username)) return new Response(409, {}, { message: 'Username already exists' })
-        const user = { ...initialUser, id: nextId++, username: input.username, email: input.email || null, role: input.role || 'user', hasPassword: !!input.password, passkeyCount: 0 }
+        const user = { ...initialUser, id: nextId++, username: input.username, email: input.email || null, role: input.role || 'user', hasPassword: !!input.password, mustChangePassword: !!input.password, passkeyCount: 0 }
+        if (input.password) passwords.set(user.id, input.password)
         users.push(user)
         return user
       })
@@ -40,10 +67,12 @@ export function makeServer({ environment = 'development' } = {}) {
         const user = users.find(user => user.id === Number(request.params.id))
         if (!user) return missing()
         const { password, ...input } = JSON.parse(request.requestBody)
+        if (password) passwords.set(user.id, password)
         Object.assign(user, input, { updatedAt: new Date().toISOString() }, password ? { hasPassword: true } : {})
         return user
       })
       this.delete('/auth/admin/users/:id', (_schema, request) => {
+        passwords.delete(Number(request.params.id))
         users = users.filter(user => user.id !== Number(request.params.id))
         return new Response(204)
       })

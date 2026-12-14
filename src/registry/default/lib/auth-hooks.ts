@@ -128,6 +128,7 @@ export function useDeletePasskey() {
 
 export function useChangePassword() {
   const client = useAuthClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       currentPassword,
@@ -136,6 +137,8 @@ export function useChangePassword() {
       currentPassword: string;
       newPassword: string;
     }) => client.changePassword(currentPassword, newPassword),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: authQueryKeys.me, refetchType: "all" }),
   });
 }
 

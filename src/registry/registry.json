@@ -618,6 +618,30 @@
       ]
     },
     {
+      "name": "auth-change-password",
+      "type": "registry:block",
+      "title": "Auth Change Password",
+      "description": "Full-page initial password change for goauth users.",
+      "dependencies": ["react", "zod", "@tanstack/react-form"],
+      "registryDependencies": [
+        "cyphix/react-components/auth-hooks",
+        "button",
+        "card",
+        "field",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "default/ui/auth-change-password.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "default/ui/auth-password.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "auth-profile-card",
       "type": "registry:ui",
       "title": "Auth Profile Card",

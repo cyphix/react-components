@@ -46,6 +46,7 @@ pnpm dlx shadcn@latest add cyphix/react-components/callout#main
 | `app-shell` | Responsive navigation shell with sidebar, header, and an optional account menu |
 | `auth-settings` | Account settings layout and reusable Profile, Security, and Users sections |
 | `auth-routes` | TanStack login and settings route wiring, guards, and login page |
+| `auth-change-password` | First-login password change page for goauth |
 | `backup-settings` | Admin export, validation, and confirmed restore of backup ZIPs |
 | `task-runs` | Task run history with trace statuses, progress, collapsible output, and run actions |
 | `infinite-sentinel` | Intersection observer marker for loading the next server page |
@@ -154,6 +155,7 @@ transport, authorization, and server-side file validation.
 pnpm dlx shadcn@latest add cyphix/react-components/app-shell
 pnpm dlx shadcn@latest add cyphix/react-components/auth-settings
 pnpm dlx shadcn@latest add cyphix/react-components/auth-routes
+pnpm dlx shadcn@latest add cyphix/react-components/auth-change-password
 pnpm dlx shadcn@latest add cyphix/react-components/backup-settings
 pnpm dlx shadcn@latest add cyphix/react-components/task-runs
 pnpm dlx shadcn@latest add cyphix/react-components/infinite-sentinel
@@ -311,6 +313,34 @@ for Users, OIDC, Backup and other restricted routes. The admin guard expects
 the QueryClient in the router context. If auth is mounted somewhere other than
 `/auth`, pass the same `client` to both route helpers that you use in
 `AuthClientContext` for the login form.
+
+Install `auth-change-password` and add its route **outside** the protected
+layout. The protected layout and login route send users with
+`mustChangePassword` here. This route only renders for a session that still
+needs to change its password, and it validates the original destination.
+If you override `passwordChangePath`, use the same path in the login page and
+all three route helpers.
+
+```tsx
+// routes/change-password.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { AuthChangePasswordPage } from "@/components/ui/auth-change-password";
+import { createPasswordChangeRouteOptions } from "@/components/ui/auth-routes";
+
+export const Route = createFileRoute("/change-password")({
+  ...createPasswordChangeRouteOptions({ fallbackPath: "/dashboard" }),
+  component: function ChangePasswordRoute() {
+    const { redirect } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    return (
+      <AuthChangePasswordPage
+        onSuccess={() => void navigate({ href: redirect ?? "/dashboard", replace: true })}
+        onSignedOut={() => void navigate({ to: "/login", replace: true })}
+      />
+    );
+  },
+});
+```
 
 #### Backup settings
 
