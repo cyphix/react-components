@@ -65,7 +65,9 @@ export function AuthChangePasswordPage({
             className="flex flex-col gap-6"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!pending) void form.handleSubmit();
+              if (pending) return;
+              if (changePassword.error) changePassword.reset();
+              void form.handleSubmit();
             }}
           >
             <FieldGroup>
@@ -86,7 +88,10 @@ export function AuthChangePasswordPage({
                           aria-describedby={invalid ? `${inputId}-error` : undefined}
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(event) => field.handleChange(event.target.value)}
+                          onChange={(event) => {
+                            if (changePassword.error) changePassword.reset();
+                            field.handleChange(event.target.value);
+                          }}
                           disabled={pending}
                         />
                         <FieldError id={`${inputId}-error`} errors={field.state.meta.errors} />
