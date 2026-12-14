@@ -41,6 +41,7 @@ export interface AuthUser {
   role: Role;
   disabled: boolean;
   hasPassword: boolean;
+  mustChangePassword?: boolean;
   passkeyCount: number;
   oidcLinked: boolean;
   createdAt: string;
