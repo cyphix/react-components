@@ -169,7 +169,8 @@ pnpm dlx shadcn@latest add cyphix/react-components/theme cyphix/react-components
 `icon`, optional `exact`), and route content as `children`. Filter links for
 permissions in the app, and protect the routes independently. `footerItems` takes
 the same navigation items and pins them to the sidebar footer, where they stay
-visible as icons when the sidebar collapses (for example a Settings link). Add a
+visible as icons when the sidebar collapses (for example a Settings link). When
+several links match the current path, only the longest is highlighted. Add a
 version or other content via `sidebarFooter` (hidden when collapsed), put
 controls in `headerActions`, or supply
 `sidebar` or `header` to replace the respective default. The optional `account`

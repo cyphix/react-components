@@ -16,7 +16,7 @@ function DashboardPage() {
   return useContext(ShellArgsContext).children;
 }
 
-function RoutedShell({ args }: { args: AppShellProps }) {
+function RoutedShell({ args, initialPath = "/" }: { args: AppShellProps; initialPath?: string }) {
   const [router] = useState(() => {
     const root = createRootRoute({ component: ShellOutlet });
     return createRouter({
@@ -28,8 +28,11 @@ function RoutedShell({ args }: { args: AppShellProps }) {
         createRoute({ getParentRoute: () => root, path: "/profile", component: () => (
           <h1 className="p-6 text-2xl">Profile settings</h1>
         ) }),
+        createRoute({ getParentRoute: () => root, path: "/profile/$section", component: () => (
+          <h1 className="p-6 text-2xl">Profile section</h1>
+        ) }),
       ]),
-      history: createMemoryHistory({ initialEntries: ["/"] }),
+      history: createMemoryHistory({ initialEntries: [initialPath] }),
     });
   });
   return <ShellArgsContext.Provider value={args}><RouterProvider router={router} /></ShellArgsContext.Provider>;
@@ -129,5 +132,34 @@ export const FooterNavigation: Story = {
     await userEvent.click(settings);
     await expect(await canvas.findByRole("heading", { name: "Profile settings" })).toBeVisible();
     await expect(settings).toHaveAttribute("aria-current", "page");
+  },
+};
+
+const nestedArgs = {
+  groups: [{ label: "Administration", items: [{ to: "/profile/security", label: "Security", icon: Users }] }],
+  footerItems: [{ to: "/profile", label: "Settings", icon: Settings }],
+};
+
+export const NestedNavigation: Story = {
+  args: nestedArgs,
+  render: (args) => <RoutedShell args={args} initialPath="/profile/security" />,
+  play: async ({ canvas, userEvent }) => {
+    const security = await canvas.findByRole("link", { name: "Security" });
+    const settings = canvas.getByRole("link", { name: "Settings" });
+    await expect(security).toHaveAttribute("data-status", "active");
+    await expect(settings).not.toHaveAttribute("data-status");
+    await expect(settings).not.toHaveAttribute("aria-current");
+    await userEvent.click(settings);
+    await waitFor(() => expect(settings).toHaveAttribute("data-status", "active"));
+    await expect(security).not.toHaveAttribute("data-status");
+  },
+};
+
+export const ParentNavigation: Story = {
+  args: nestedArgs,
+  render: (args) => <RoutedShell args={args} initialPath="/profile/other" />,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Settings" })).toHaveAttribute("data-status", "active");
+    await expect(canvas.getByRole("link", { name: "Security" })).not.toHaveAttribute("data-status");
   },
 };
