@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { LogOut, Settings, type LucideIcon } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -51,6 +51,11 @@ function AppShellContent({
   headerActions, account, children,
 }: Omit<AppShellProps, "defaultOpen">) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = useLocation({ select: (location) => location.pathname.replace(/\/+$/, "") || "/" });
+  // A link and its parent can both match, so only the longest match is active.
+  const activeTo = [...groups.flatMap((group) => group.items), ...footerItems]
+    .filter(({ to, exact }) => pathname === to || (!isExact(to, exact) && pathname.startsWith(`${to}/`)))
+    .reduce<string | undefined>((best, { to }) => (best && best.length >= to.length ? best : to), undefined);
   const initials = account?.username.slice(0, 2).toUpperCase();
 
   function closeMobileSidebar(event: MouseEvent<HTMLAnchorElement>) {
@@ -78,14 +83,14 @@ function AppShellContent({
               <SidebarGroup key={group.label}>
                 <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">{group.label}</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <NavMenu items={group.items} onNavigate={closeMobileSidebar} />
+                  <NavMenu items={group.items} activeTo={activeTo} onNavigate={closeMobileSidebar} />
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
           </SidebarContent>
           {(footerItems.length > 0 || sidebarFooter != null) && (
             <SidebarFooter>
-              {footerItems.length > 0 && <NavMenu items={footerItems} onNavigate={closeMobileSidebar} />}
+              {footerItems.length > 0 && <NavMenu items={footerItems} activeTo={activeTo} onNavigate={closeMobileSidebar} />}
               {sidebarFooter != null && <div className="group-data-[collapsible=icon]:hidden">{sidebarFooter}</div>}
             </SidebarFooter>
           )}
@@ -134,16 +139,20 @@ function AppShellContent({
   );
 }
 
+function isExact(to: string, exact?: boolean) {
+  return exact ?? to === "/";
+}
+
 function NavMenu({
-  items, onNavigate,
-}: { items: AppShellNavItem[]; onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+  items, activeTo, onNavigate,
+}: { items: AppShellNavItem[]; activeTo?: string; onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
     <SidebarMenu>
       {items.map(({ to, label, icon: Icon, exact }) => (
         <SidebarMenuItem key={to}>
           <SidebarMenuButton
             tooltip={label}
-            render={<Link to={to} activeOptions={{ exact: exact ?? to === "/" }} onClick={onNavigate} />}
+            render={<Link to={to} activeOptions={{ exact: isExact(to, exact) || !!activeTo?.startsWith(`${to}/`) }} onClick={onNavigate} />}
             className="data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
           >
             {Icon && <Icon />}<span>{label}</span>
