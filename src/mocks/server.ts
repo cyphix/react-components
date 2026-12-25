@@ -68,7 +68,12 @@ export function makeServer({ environment = 'development' } = {}) {
         Object.assign(session, JSON.parse(request.requestBody), { updatedAt: new Date().toISOString() })
         return session
       })
-      this.get('/auth/admin/users', () => users)
+      this.get('/auth/admin/users', (_schema, request) => {
+        const page = Number(request.queryParams?.page ?? 1)
+        const pageSize = Number(request.queryParams?.pageSize ?? 25)
+        const sorted = [...users].sort((a, b) => a.username.localeCompare(b.username))
+        return { nodes: sorted.slice((page - 1) * pageSize, page * pageSize), total: sorted.length }
+      })
       this.post('/auth/admin/users', (_schema, request) => {
         const input = JSON.parse(request.requestBody)
         if (users.some(user => user.username === input.username)) return new Response(409, {}, { message: 'Username already exists' })

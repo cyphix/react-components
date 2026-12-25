@@ -48,6 +48,12 @@ export interface AuthUser {
   updatedAt: string;
 }
 
+export interface AuthUserPage {
+  nodes: AuthUser[];
+  /** Number of users across all pages. */
+  total: number;
+}
+
 export interface OidcProviderPublic {
   id: number;
   name: string;
@@ -328,8 +334,9 @@ export class AuthClient {
 
   // --- Admin ---
 
-  adminListUsers(): Promise<AuthUser[]> {
-    return request("GET", `${this.basePath}/admin/users`);
+  /** Returns one page of users ordered by username. `page` starts at 1; `pageSize` is at most 100. */
+  adminListUsers(page = 1, pageSize = 25): Promise<AuthUserPage> {
+    return request("GET", `${this.basePath}/admin/users?page=${page}&pageSize=${pageSize}`);
   }
 
   adminCreateUser(input: CreateUserInput): Promise<AuthUser> {

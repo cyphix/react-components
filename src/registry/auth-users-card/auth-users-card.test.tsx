@@ -1,4 +1,4 @@
-import type { AuthUser } from "@/registry/default/lib/auth-client";
+import type { AuthUser, AuthUserPage } from "@/registry/default/lib/auth-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -30,8 +30,8 @@ const alice: AuthUser = {
 const updateUser = { mutate: vi.fn(), isPending: false };
 const deleteUser = { mutate: vi.fn(), isPending: false };
 const createUser = { mutate: vi.fn(), isPending: false };
-let usersResult: { data?: AuthUser[]; isLoading: boolean; error?: Error } = {
-  data: [admin, alice],
+let usersResult: { data?: AuthUserPage; isLoading: boolean; error?: Error } = {
+  data: { nodes: [admin, alice], total: 2 },
   isLoading: false,
 };
 
@@ -53,7 +53,7 @@ import { UsersCard } from "@/registry/default/ui/auth-users-card";
 
 afterEach(() => {
   cleanup();
-  usersResult = { data: [admin, alice], isLoading: false };
+  usersResult = { data: { nodes: [admin, alice], total: 2 }, isLoading: false };
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -99,7 +99,7 @@ describe("UsersCard", () => {
     }
   });
   it("renders an empty list", () => {
-    usersResult = { data: [], isLoading: false };
+    usersResult = { data: { nodes: [], total: 0 }, isLoading: false };
     renderCard();
     expect(screen.queryByText("alice")).not.toBeInTheDocument();
     expect(screen.getByText("Users")).toBeInTheDocument();

@@ -55,3 +55,44 @@ export const DeleteFlow: Story = {
     await expect(await canvas.findByText('alice')).toBeInTheDocument()
   },
 }
+
+export const Paging: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+    const ids: number[] = []
+    const total = async () => (await (await fetch('/auth/admin/users')).json() as { total: number }).total
+    const rows = () => canvasElement.querySelectorAll('tbody tr')
+    try {
+      await canvas.findByText('alice')
+      while (await total() < 11) {
+        const response = await fetch('/auth/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({ username: `zz-${String(ids.length).padStart(2, '0')}` }),
+        })
+        ids.push((await response.json() as { id: number }).id)
+      }
+      const last = `zz-${String(ids.length - 1).padStart(2, '0')}`
+      await userEvent.click(canvas.getByRole('combobox', { name: 'Rows per page' }))
+      await userEvent.click(await body.findByRole('option', { name: '10' }))
+      await expect(await canvas.findByText('Page 1 of 2')).toBeInTheDocument()
+      await waitFor(() => expect(rows()).toHaveLength(10))
+      await expect(canvas.getByRole('button', { name: 'Previous' })).toBeDisabled()
+
+      await userEvent.click(canvas.getByRole('button', { name: 'Next' }))
+      await expect(await canvas.findByText(last)).toBeInTheDocument()
+      await expect(rows()).toHaveLength(1)
+      await expect(canvas.getByRole('button', { name: 'Next' })).toBeDisabled()
+
+      await userEvent.click(canvas.getByRole('button', { name: `Actions for ${last}` }))
+      await userEvent.click(await body.findByRole('menuitem', { name: 'Delete' }))
+      await userEvent.click(within(await body.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+      // Mirage delays each response, and this waits for the delete and the refetch.
+      await expect(await canvas.findByText('Page 1 of 1', {}, { timeout: 5000 })).toBeInTheDocument()
+      await waitFor(() => expect(rows()).toHaveLength(10))
+      await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument())
+    } finally {
+      await Promise.all(ids.map((id) => fetch(`/auth/admin/users/${id}`, { method: 'DELETE' })))
+    }
+  },
+}

@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   queryOptions,
   useMutation,
   useQuery,
@@ -153,11 +154,13 @@ export function useUpdateProfile() {
 
 // --- Admin hooks ---
 
-export function useAdminUsers() {
+/** One page of users; the previous page stays available while the next loads. */
+export function useAdminUsers(page = 1, pageSize = 25) {
   const client = useAuthClient();
   return useQuery({
-    queryKey: authQueryKeys.users,
-    queryFn: () => client.adminListUsers(),
+    queryKey: [...authQueryKeys.users, page, pageSize],
+    queryFn: () => client.adminListUsers(page, pageSize),
+    placeholderData: keepPreviousData,
   });
 }
 
