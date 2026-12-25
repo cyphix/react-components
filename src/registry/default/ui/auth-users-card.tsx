@@ -55,6 +55,7 @@ import {
 import { adminAvatarUrl } from "@/registry/default/lib/auth-account";
 
 const ROLE_ITEMS = { user: "User", admin: "Admin" };
+const PAGE_SIZES = [10, 25, 50, 100];
 
 function signInMethods(user: AuthUser) {
   const methods = [];
@@ -86,7 +87,12 @@ export function UsersCard({
   avatarBaseUrl,
 }: { adminAvatarPath?: (id: number) => string; avatarBaseUrl?: string } = {}) {
   const { data: me } = useMe();
-  const { data: users, isLoading, error } = useAdminUsers();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const { data: users, isLoading, isPlaceholderData, error } = useAdminUsers(page, pageSize);
+  const totalPages = Math.max(1, Math.ceil((users?.total ?? 0) / pageSize));
+  // Deleting the last user on the last page leaves the current page out of range.
+  if (users && !isPlaceholderData && page > totalPages) setPage(totalPages);
   const updateUser = useAdminUpdateUser();
   const deleteUser = useAdminDeleteUser();
 
@@ -134,6 +140,7 @@ export function UsersCard({
         ) : error ? (
           <p className="text-destructive text-sm">{error.message}</p>
         ) : (
+          <>
           <Table className="min-w-64 table-fixed">
             <TableHeader>
               <TableRow>
@@ -147,7 +154,7 @@ export function UsersCard({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users?.map((user) => {
+              {users?.nodes.map((user) => {
                 const isSelf = user.id === me?.id;
                 return (
                   <TableRow
@@ -257,6 +264,38 @@ export function UsersCard({
               })}
             </TableBody>
           </Table>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">Rows per page</span>
+              <Select
+                onValueChange={(value) => {
+                  if (value == null) return;
+                  setPageSize(Number(value));
+                  setPage(1);
+                }}
+                value={String(pageSize)}
+              >
+                <SelectTrigger aria-label="Rows per page">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZES.map((size) => (
+                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <nav aria-label="Pagination" className="flex items-center gap-2">
+              <Button disabled={page <= 1} onClick={() => setPage(page - 1)} size="sm" variant="outline">
+                Previous
+              </Button>
+              <span aria-live="polite">Page {page} of {totalPages}</span>
+              <Button disabled={page >= totalPages} onClick={() => setPage(page + 1)} size="sm" variant="outline">
+                Next
+              </Button>
+            </nav>
+          </div>
+          </>
         )}
       </CardContent>
 
